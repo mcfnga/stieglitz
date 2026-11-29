@@ -1,0 +1,910 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.org/stieglitz-key-set/lifetime-exhibitions.schema.json",
+  "title": "Alfred Stieglitz Lifetime Exhibitions",
+  "description": "Data model for 'Alfred Stieglitz Lifetime Exhibitions' by Janet Blyberg (NGA Online Editions; originally published 2002), designed to attach to the interactive Alfred Stieglitz Key Set site. One document holds the index metadata, all 180 exhibition records listed on the index page (Wayback capture of 29 September 2024), and a crosswalk from Key Set entries to exhibitions. Exhibition-page structure was derived from all 180 exhibition pages as saved from the current nga.gov site (November 2026), checked against a sample of old-site pages (1888 Vienna, 1891 Hartford/New York/Vienna, 1897 Toronto, 1898 Munich/Paris/Vienna/New York, 1899 New York, 1904 Washington, 1909 Dresden, 1913 New York, 1924 New York, 1932 New York).",
+  "type": "object",
+  "required": [
+    "collection",
+    "exhibitions",
+    "key_set_references"
+  ],
+  "properties": {
+    "collection": {
+      "$ref": "#/$defs/Collection"
+    },
+    "exhibitions": {
+      "type": "array",
+      "description": "One record per exhibition page. The index page says the history covers more than 180 exhibitions.",
+      "items": {
+        "$ref": "#/$defs/Exhibition"
+      }
+    },
+    "key_set_references": {
+      "type": "array",
+      "description": "Crosswalk: one row per 'Lifetime Exhibitions' line in a Key Set entry. This is the join between the Key Set site's object pages (by Key Set number) and exhibition records. The 2019 Key Set text contains about 1,000 such lines that refer to about 134 distinct year/place labels.",
+      "items": {
+        "$ref": "#/$defs/KeySetExhibitionReference"
+      }
+    }
+  },
+  "$defs": {
+    "Collection": {
+      "type": "object",
+      "description": "Metadata for the Lifetime Exhibitions index page.",
+      "required": [
+        "title",
+        "compiler",
+        "source_url"
+      ],
+      "properties": {
+        "title": {
+          "type": "string",
+          "const": "Alfred Stieglitz Lifetime Exhibitions"
+        },
+        "compiler": {
+          "type": "string",
+          "examples": [
+            "Janet Blyberg"
+          ]
+        },
+        "introduction_html": {
+          "type": "string",
+          "description": "Introductory essay: scope (1888 to 1946), sources (Stieglitz's catalogue collection at the Metropolitan Museum of Art, scrapbooks and periodicals), exclusions (traveling lantern-slide loans), and the key to symbols."
+        },
+        "symbol_key": {
+          "type": "array",
+          "description": "Key to the editorial symbols. The index page writes the double dagger as two daggers (††), not ‡. On the 1932 New York page it appears directly after the works list, so both symbols are recorded at exhibition level.",
+          "items": {
+            "type": "object",
+            "required": [
+              "symbol",
+              "meaning",
+              "applies_to"
+            ],
+            "properties": {
+              "symbol": {
+                "type": "string",
+                "examples": [
+                  "†",
+                  "††"
+                ]
+              },
+              "meaning": {
+                "type": "string"
+              },
+              "applies_to": {
+                "enum": [
+                  "exhibition",
+                  "review"
+                ]
+              }
+            }
+          },
+          "examples": [
+            [
+              {
+                "symbol": "†",
+                "meaning": "Unpublished installation photographs exist (placed after the list of exhibited works)",
+                "applies_to": "exhibition"
+              },
+              {
+                "symbol": "††",
+                "meaning": "An exhibition review reproduces installation photographs",
+                "applies_to": "exhibition"
+              }
+            ]
+          ]
+        },
+        "grouping": {
+          "type": "string",
+          "const": "decade",
+          "description": "The index lists exhibitions under decade headings (1880s–1940s), then year headings with anchors #event-YYYY. 48 years have exhibitions; there are none for 1920, 1922, 1927–1929, 1933, 1935–1936, 1938, 1945–1946."
+        },
+        "source_url": {
+          "type": "string",
+          "format": "uri",
+          "examples": [
+            "https://www.nga.gov/research/online-editions/alfred-stieglitz-key-set/lifetime-exhibitions.html"
+          ]
+        },
+        "archived_url": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uri",
+          "examples": [
+            "https://web.archive.org/web/20240929014116/https://www.nga.gov/research/online-editions/alfred-stieglitz-key-set/lifetime-exhibitions.html"
+          ]
+        },
+        "originally_published": {
+          "type": "integer",
+          "const": 2002,
+          "description": "From the index page: 'Originally published 2002; minor adaptations have been made for the presentation of this text online.'"
+        },
+        "exhibition_count": {
+          "type": "integer",
+          "description": "Number of exhibition pages listed on the index (180 in the 2024 capture). The introduction says 'more than 180'."
+        }
+      }
+    },
+    "Exhibition": {
+      "type": "object",
+      "required": [
+        "id",
+        "year",
+        "decade",
+        "place",
+        "index_title",
+        "source",
+        "detail_status"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^\\d{4}-[a-z0-9]+(-[a-z0-9]+)*$",
+          "description": "Stable slug taken from the NGA page file name. The suffix tells apart several exhibitions in the same year and city (e.g., -a, -b, or a venue word).",
+          "examples": [
+            "1909-dresden",
+            "1898-new-york-national-academy-b",
+            "1899-new-york-ccny-a",
+            "1891-new-york-fifth-avenue"
+          ]
+        },
+        "year": {
+          "type": "integer",
+          "minimum": 1880,
+          "maximum": 1946
+        },
+        "decade": {
+          "type": "string",
+          "pattern": "^(18[89]0s|19[0-4]0s)$",
+          "description": "Index grouping, derived from year."
+        },
+        "place": {
+          "type": "string",
+          "description": "City as shown on the index page (e.g., 'Royton' for slug 1890-royton-lancashire, 'Isle of Wight').",
+          "examples": [
+            "Dresden",
+            "New York",
+            "Toronto"
+          ]
+        },
+        "label": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Heading after 'Alfred Stieglitz Lifetime Exhibition:' on the page.",
+          "examples": [
+            "1909, Dresden"
+          ]
+        },
+        "disambiguation": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Parenthetical in the page's H1 on the current nga.gov site, used where several exhibitions share a year and city.",
+          "examples": [
+            "National Academy of Design, January",
+            "Camera Club of New York, May 1"
+          ]
+        },
+        "sort_key": {
+          "type": "string",
+          "description": "For ordering within a year when the start date is unknown, e.g. '1898-01-04-a'."
+        },
+        "venue": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "examples": [
+            "The Corcoran Art Gallery",
+            "St. George’s Hall",
+            null
+          ]
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Exhibition title as printed, without the surrounding quotation marks.",
+          "examples": [
+            "Internationalen Photographischen Ausstellung"
+          ]
+        },
+        "title_supplement": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Bracketed subtitle or translation that follows the title.",
+          "examples": [
+            "Songs of the Sky—Secrets of the Skies as Revealed by my Camera & Other Prints"
+          ]
+        },
+        "organizer": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Text of the '(organized by …)' clause or a stated sponsor.",
+          "examples": [
+            "Internationale Vereinigung der Kunstphotographen",
+            "Toronto Camera Club"
+          ]
+        },
+        "dates_text": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Dates exactly as printed.",
+          "examples": [
+            "1 May–31 October",
+            "6–10 April",
+            "April"
+          ]
+        },
+        "start_date": {
+          "$ref": "#/$defs/PartialDate"
+        },
+        "end_date": {
+          "$ref": "#/$defs/PartialDate"
+        },
+        "descriptor_html": {
+          "type": "string",
+          "description": "Full descriptor line as printed (venue, title, organizer, dates), kept so nothing is lost when parsing it into the fields above."
+        },
+        "notes": {
+          "type": "array",
+          "description": "Contents of the 'Notes' section (quotations, editorial remarks). On some pages, e.g. 1889 Berlin, the citations appear under Notes instead of Select Reviews.",
+          "items": {
+            "type": "string",
+            "description": "HTML-lite: <i> allowed."
+          },
+          "examples": [
+            [
+              "Shows “studies taken on Orthochromatic plates and printed in platinum”"
+            ]
+          ],
+          "default": []
+        },
+        "has_checklist": {
+          "type": "boolean",
+          "description": "True when a 'Works Exhibited' list is given (from a catalogue or checklist); false when only reviews or announcements are known."
+        },
+        "works_exhibited": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ExhibitedWork"
+          },
+          "default": [],
+          "description": "Transcribed checklist, in page order. Unnumbered lists have catalogue_number null."
+        },
+        "reviews": {
+          "type": "array",
+          "description": "The 'Select Reviews' list, in page order.",
+          "items": {
+            "$ref": "#/$defs/Review"
+          },
+          "default": []
+        },
+        "key_set_photographs": {
+          "type": "array",
+          "description": "Key Set prints associated with this exhibition. The old online edition (seen in the Wayback Machine) listed these at the foot of each page; the current nga.gov pages omit them. Here they are rebuilt from the Key Set entries' 'Lifetime Exhibitions' lines (see key_set_references). Checked against three old-site pages (1897 Toronto, 1904 Washington, 1909 Dresden): identical.",
+          "items": {
+            "$ref": "#/$defs/IllustratedPhotograph"
+          },
+          "default": []
+        },
+        "source": {
+          "type": "object",
+          "required": [
+            "url"
+          ],
+          "properties": {
+            "url": {
+              "type": "string",
+              "format": "uri",
+              "examples": [
+                "https://www.nga.gov/research/online-editions/alfred-stieglitz-key-set/lifetime-exhibitions/1909-dresden.html"
+              ]
+            },
+            "current_url": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uri",
+              "description": "Canonical address on the current nga.gov site (from the saved page).",
+              "examples": [
+                "https://www.nga.gov/research/publications/1898-munich",
+                "https://www.nga.gov/node/850076"
+              ]
+            },
+            "archived_url": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uri"
+            },
+            "published_online": {
+              "$ref": "#/$defs/PartialDate",
+              "description": "Date in 'Publication History', where given (e.g., 1888 Vienna says 'Published online August 26, 2024')."
+            },
+            "retrieved": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        },
+        "index_title": {
+          "type": "string",
+          "description": "Link text on the index page. Usually the exhibition title; sometimes includes a bracketed supplement (e.g., 1921 New York '[145 prints, over 128 of which have never been publicly shown, dating from 1886–1921]').",
+          "examples": [
+            "Internationalen Photographischen Ausstellung"
+          ]
+        },
+        "timeline_anchor": {
+          "type": "string",
+          "pattern": "^event-\\d{4}$",
+          "description": "Anchor of the year group on the index page."
+        },
+        "index_order": {
+          "type": "integer",
+          "description": "Position on the index page (1-based); gives the intended order within a year."
+        },
+        "detail_status": {
+          "enum": [
+            "index_only",
+            "complete"
+          ],
+          "description": "index_only: only the index-page fields are filled. complete: every field from the exhibition page has been transcribed."
+        },
+        "installation_photographs": {
+          "enum": [
+            "none",
+            "unpublished",
+            "reproduced_in_review",
+            "both"
+          ],
+          "default": "none",
+          "description": "Summary of symbol_notes: † = unpublished installation photographs; †† = a review reproduces installation photographs."
+        },
+        "works_note_html": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Note printed after the works list (e.g., 1932 New York: 'Some works in groups designated in the checklist as nos. 1–9, 10–16, 17–18 …')."
+        },
+        "symbol_notes": {
+          "type": "array",
+          "description": "Footnote paragraphs that begin with † or ††, e.g. '† Nos. 419, 420, 422–426 … are depicted in installation photographs in a private collection'. On the current nga.gov pages they follow the works list or the reviews.",
+          "items": {
+            "type": "object",
+            "required": [
+              "symbol",
+              "text_html"
+            ],
+            "properties": {
+              "symbol": {
+                "enum": [
+                  "†",
+                  "††"
+                ]
+              },
+              "text_html": {
+                "type": "string"
+              },
+              "position_after": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Section the note follows (Works Exhibited, Select Reviews, Notes)."
+              }
+            }
+          }
+        }
+      }
+    },
+    "ExhibitedWork": {
+      "type": "object",
+      "description": "One line of 'Works Exhibited'.",
+      "required": [
+        "catalogue_number",
+        "title_as_listed"
+      ],
+      "properties": {
+        "catalogue_number": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "As printed. Kept as a string because forms include '164', '52.b.5' and ranges like '14–19'. Null when the list is unnumbered.",
+          "examples": [
+            "164",
+            "52.b.5",
+            "14–19"
+          ]
+        },
+        "catalogue_number_range": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "Expanded numeric bounds when catalogue_number is a range."
+        },
+        "title_as_listed": {
+          "type": "string",
+          "description": "Title in the catalogue's language and spelling, without the translation or annotations.",
+          "examples": [
+            "Gossip—Katwijk",
+            "Dekoratives Panneau",
+            "“Marina”"
+          ]
+        },
+        "translation": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "English translation given in square brackets.",
+          "examples": [
+            "Decorative Panel",
+            "Study in Grey"
+          ]
+        },
+        "date_as_listed": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "examples": [
+            "1892",
+            "1887–1889"
+          ]
+        },
+        "annotation": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Parenthetical after the title: process, place or other catalogue information.",
+          "examples": [
+            "platinum direct",
+            "carbon enlargement",
+            "sepiatype",
+            "Bellagio, Lake Como"
+          ]
+        },
+        "editorial_marks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "examples": [
+            [
+              "[sic]"
+            ]
+          ]
+        },
+        "raw_html": {
+          "type": "string",
+          "description": "Full line as printed, e.g. '173 The Railroad Hard [sic], Winter'."
+        },
+        "key_set_numbers": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1642
+          },
+          "description": "Key Set prints whose entries cite this exhibition and catalogue number (ranges such as 'nos. 24–26' are expanded)."
+        },
+        "section": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Subheading the work is listed under, when the checklist is grouped.",
+          "examples": [
+            "New York Series—1931",
+            "Equivalents",
+            "Large Portraits"
+          ]
+        }
+      }
+    },
+    "Review": {
+      "type": "object",
+      "required": [
+        "citation_html"
+      ],
+      "properties": {
+        "citation_html": {
+          "type": "string",
+          "description": "Full citation as printed. The source of truth; the parsed fields below are optional conveniences.",
+          "examples": [
+            "E. O. Hoppé, “The Dresden Photographic Exposition,” <i>The Photographic Times</i> 23 (August 1909), 77"
+          ]
+        },
+        "author": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Includes editorial brackets as printed, e.g. 'W[illiam]. M. M[urray].'"
+        },
+        "article_title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "periodical": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "examples": [
+            "Camera Work",
+            "The Washington Post"
+          ]
+        },
+        "volume_issue": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "examples": [
+            "28",
+            "118:3067",
+            "2:4"
+          ]
+        },
+        "date_text": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "examples": [
+            "October 1909",
+            "9 March 1924"
+          ]
+        },
+        "date": {
+          "$ref": "#/$defs/PartialDate"
+        },
+        "section": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "examples": [
+            "section E",
+            "section 2"
+          ]
+        },
+        "pages": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "examples": [
+            "45–48",
+            "lxv"
+          ]
+        },
+        "editorial_note": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Bracketed note in the citation.",
+          "examples": [
+            "contains exhibition checklist",
+            "letter to the editor",
+            "Editors’ Note"
+          ]
+        },
+        "continued_in": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Text after '; continued in'."
+        }
+      }
+    },
+    "IllustratedPhotograph": {
+      "type": "object",
+      "required": [
+        "title"
+      ],
+      "properties": {
+        "key_set_number": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 1642,
+          "description": "Join to the Key Set site (#ks-{n}). Null for photographs outside the Key Set."
+        },
+        "makers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "examples": [
+            [
+              "Alfred Stieglitz (editor/publisher) after Various Artists",
+              "Alfred Stieglitz"
+            ]
+          ]
+        },
+        "title": {
+          "type": "string"
+        },
+        "date": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "examples": [
+            "1893, printed 1894"
+          ]
+        },
+        "medium": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "examples": [
+            "carbon print",
+            "photogravure"
+          ]
+        },
+        "matches_work_numbers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Catalogue numbers in this exhibition that the photograph corresponds to (from the crosswalk)."
+        },
+        "certainty": {
+          "enum": [
+            "certain",
+            "possibly",
+            "probably",
+            "about",
+            "circa"
+          ],
+          "description": "Carried over from the Key Set entry's reference."
+        },
+        "source": {
+          "enum": [
+            "key_set_entry",
+            "exhibition_page"
+          ],
+          "description": "key_set_entry: rebuilt from the Key Set text. exhibition_page: transcribed from an old-site exhibition page."
+        }
+      }
+    },
+    "KeySetExhibitionReference": {
+      "type": "object",
+      "description": "Parsed from a Key Set entry's 'Lifetime Exhibitions' line, e.g. '1909, Dresden (no. 164, as Winter, Fifth Avenue)' or 'possibly 1889, Berlin (no. 81.20, as Leone [Italien])'.",
+      "required": [
+        "key_set_number",
+        "raw_html",
+        "year",
+        "place_text"
+      ],
+      "properties": {
+        "key_set_number": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1642
+        },
+        "raw_html": {
+          "type": "string"
+        },
+        "certainty": {
+          "enum": [
+            "certain",
+            "possibly",
+            "probably",
+            "about",
+            "circa"
+          ],
+          "default": "certain"
+        },
+        "year": {
+          "type": "string",
+          "description": "As printed; can be a span such as '1906/1907'."
+        },
+        "place_text": {
+          "type": "string",
+          "description": "Place plus any qualifier as printed.",
+          "examples": [
+            "Dresden",
+            "New York, Camera Club",
+            "London, R.P.S."
+          ]
+        },
+        "catalogue_numbers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "examples": [
+            [
+              "164"
+            ],
+            [
+              "14",
+              "15"
+            ]
+          ]
+        },
+        "title_as_listed": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "details": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Rest of the parenthetical: date, process, awards, e.g. '1892, carbon' or 'silver medal'."
+        },
+        "exhibition_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Resolved Exhibition.id, or null. References whose year and city match several exhibitions (e.g., 1899 New York: ccny-a and ccny-b) stay unresolved until catalogue numbers from the exhibition pages can be compared."
+        },
+        "match_method": {
+          "enum": [
+            "label_unique",
+            "label_and_qualifier",
+            "manual_rule",
+            "label_and_catalogue_number",
+            "manual",
+            "unresolved"
+          ]
+        },
+        "match_note": {
+          "type": "string",
+          "description": "Why a manual_rule match was made."
+        }
+      }
+    },
+    "PartialDate": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^\\d{4}(-\\d{2}(-\\d{2})?)?$",
+      "description": "ISO 8601 date at year, month or day precision (YYYY, YYYY-MM or YYYY-MM-DD)."
+    }
+  },
+  "examples": [
+    {
+      "collection": {
+        "title": "Alfred Stieglitz Lifetime Exhibitions",
+        "compiler": "Janet Blyberg",
+        "grouping": "decade",
+        "source_url": "https://www.nga.gov/research/online-editions/alfred-stieglitz-key-set/lifetime-exhibitions.html",
+        "archived_url": "https://web.archive.org/web/20240929014116/https://www.nga.gov/research/online-editions/alfred-stieglitz-key-set/lifetime-exhibitions.html",
+        "originally_published": 2002,
+        "exhibition_count": 180
+      },
+      "exhibitions": [
+        {
+          "id": "1909-dresden",
+          "year": 1909,
+          "decade": "1900s",
+          "place": "Dresden",
+          "venue": null,
+          "title": "Internationalen Photographischen Ausstellung",
+          "organizer": "Internationale Vereinigung der Kunstphotographen",
+          "dates_text": "1 May–31 October",
+          "start_date": "1909-05-01",
+          "end_date": "1909-10-31",
+          "has_checklist": true,
+          "works_exhibited": [
+            {
+              "catalogue_number": "164",
+              "title_as_listed": "Winter, Fifth Avenue",
+              "key_set_numbers": [
+                82
+              ]
+            },
+            {
+              "catalogue_number": "166",
+              "title_as_listed": "Gossip—Katwijk",
+              "key_set_numbers": [
+                208
+              ]
+            },
+            {
+              "catalogue_number": "173",
+              "title_as_listed": "The Railroad Hard, Winter",
+              "editorial_marks": [
+                "[sic]"
+              ],
+              "raw_html": "173 The Railroad Hard [sic], Winter",
+              "key_set_numbers": []
+            }
+          ],
+          "reviews": [
+            {
+              "citation_html": "Paul Schumann, “The ‘International Group’ at the Dresden Exposition,” <i>Camera Work</i> 28 (October 1909), 45–48",
+              "author": "Paul Schumann",
+              "article_title": "The ‘International Group’ at the Dresden Exposition",
+              "periodical": "Camera Work",
+              "volume_issue": "28",
+              "date_text": "October 1909",
+              "date": "1909-10",
+              "pages": "45–48"
+            }
+          ],
+          "key_set_photographs": [
+            {
+              "key_set_number": 82,
+              "makers": [
+                "Alfred Stieglitz"
+              ],
+              "title": "Winter, Fifth Avenue",
+              "date": "1893, printed 1894",
+              "medium": "carbon print",
+              "matches_work_numbers": [
+                "164"
+              ]
+            }
+          ],
+          "source": {
+            "url": "https://www.nga.gov/research/online-editions/alfred-stieglitz-key-set/lifetime-exhibitions/1909-dresden.html",
+            "archived_url": "https://web.archive.org/web/20240929014116/https://www.nga.gov/research/online-editions/alfred-stieglitz-key-set/lifetime-exhibitions/1909-dresden.html"
+          },
+          "index_title": "Internationalen Photographischen Ausstellung",
+          "timeline_anchor": "event-1909",
+          "detail_status": "complete",
+          "installation_photographs": "none"
+        }
+      ],
+      "key_set_references": [
+        {
+          "key_set_number": 82,
+          "raw_html": "1909, Dresden (no. 164, as <i>Winter, Fifth Avenue</i>)",
+          "certainty": "certain",
+          "year": "1909",
+          "place_text": "Dresden",
+          "catalogue_numbers": [
+            "164"
+          ],
+          "title_as_listed": "Winter, Fifth Avenue",
+          "exhibition_id": "1909-dresden",
+          "match_method": "label_unique"
+        }
+      ]
+    }
+  ]
+}

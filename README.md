@@ -1,0 +1,57 @@
+# Alfred Stieglitz Key Set — interactive edition
+
+A static website that combines two National Gallery of Art online publications:
+
+- **Alfred Stieglitz Key Set** by Sarah Greenough (NGA Online Editions, 2019): all 1,642 photographs with their full catalogue entries
+- **Alfred Stieglitz Lifetime Exhibitions** by Janet Blyberg (originally published 2002): 180 exhibitions of Stieglitz’s work held during his lifetime, 1888–1944
+
+Photographs and exhibitions are linked both ways. Each photograph page lists the lifetime exhibitions it appeared in, and each exhibition page shows its checklist with the matching Key Set prints.
+
+This is an independent edition and is not published by the National Gallery of Art.
+
+## Features
+
+- **Homepage:** featured photographs, browsing by subject, an exhibitions-per-year timeline, and the most-exhibited prints
+- **Photographs:** full-text search, plus filters for subject, date made, medium, lifetime exhibition and what an entry includes; grid and list views
+- **A page for each photograph:** catalogue data, related prints, remarks, collections, linked lifetime exhibitions, provenance and bibliography, and a link to `nga.gov/accession/<accession number>`
+- **Exhibitions:** a decade and year index with search and filters
+- **A page for each exhibition:** venue, organizer, dates, works exhibited (with matching Key Set prints), installation-photograph notes and reviews
+- **Biography and About pages**
+- Keyboard shortcuts: `/` to search, ← → for the previous or next item
+
+## Structure
+
+```
+index.html                 page shell
+assets/styles.css          styles (light and dark mode)
+assets/app.js              the application (no build step, no dependencies)
+data/keyset.js             Key Set catalogue data (window.KEYSET)
+data/exhibitions.js        exhibition data (window.EXHIBITIONS)
+data/source/               full exhibition data set (JSON) and its JSON Schema
+.nojekyll                  tells GitHub Pages to serve files as-is
+```
+
+The data is loaded with `<script>` tags rather than `fetch()`, so the site also works when you open `index.html` straight from your disk.
+
+## Run locally
+
+Open `index.html` in a browser. Or serve the folder with `python3 -m http.server`, then visit http://localhost:8000.
+
+## Publish with GitHub Pages
+
+1. Push this folder to a GitHub repository (see below).
+2. In the repository, go to **Settings → Pages**.
+3. Under **Build and deployment**, choose **Deploy from a branch**, then branch `main` and folder `/ (root)`.
+4. The site appears at `https://<user>.github.io/<repository>/` after a minute or two.
+
+## Sources and caveats
+
+- **Catalogue text:** extracted from the PDF of the 2019 Key Set online edition. NGA may have revised entries since.
+- **Exhibition records:** transcribed from the exhibition pages on nga.gov as saved in November 2026. The list of exhibitions comes from the index page as captured by the Internet Archive on September 29, 2024.
+- **Links between exhibitions and Key Set prints:** rebuilt from the “Lifetime exhibitions” lines in the Key Set entries, because the current nga.gov exhibition pages no longer list the prints.
+  - Lines are matched by year and city. Where several exhibitions share a year and city, they are matched by catalogue number.
+  - 1,000 of 1,002 lines are linked. 45 of those links rest on stated rules (for example, “R.P.S.” is taken to mean the Royal Photographic Society’s annual exhibition). Each rule is recorded in `data/source/stieglitz-lifetime-exhibitions.json`.
+- **Images:** served by the NGA IIIF image service and matched by accession number using [NGA open data](https://github.com/NationalGalleryOfArt/opendata). In that data set these images are **not** flagged as open access, so check NGA’s terms before any public or commercial use.
+- **Subject groups:** a browsing aid added for this edition, assigned from titles and NGA open-data keywords. They are not part of the publication.
+
+Text © National Gallery of Art, Washington.

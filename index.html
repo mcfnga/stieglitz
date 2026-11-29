@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alfred Stieglitz Key Set</title>
+<meta name="description" content="An interactive edition of the Alfred Stieglitz Key Set and Alfred Stieglitz Lifetime Exhibitions, based on the National Gallery of Art Online Edition.">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<a class="skip" href="#app">Skip to content</a>
+<header class="top"><div class="bar">
+  <a class="brand" href="#home">Alfred Stieglitz Key Set</a>
+  <label class="search" id="searchbox"><span class="sr">Search the Key Set</span>
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="q" type="search" placeholder="Search photographs, remarks, inscriptions…" autocomplete="off">
+    <kbd>/</kbd>
+  </label>
+  <nav class="main" aria-label="Main">
+    <a href="#browse" data-nav="browse">Photographs</a>
+    <a href="#exhibitions" data-nav="exhibitions">Exhibitions</a>
+    <a href="#biography" data-nav="biography">Biography</a>
+    <a href="#about" data-nav="about">About</a>
+  </nav>
+</div></header>
+<main id="app" tabindex="-1"><p class="loading">Loading…</p></main>
+<footer><div class="bar">
+  Catalogue text: Sarah Greenough, <i>Alfred Stieglitz Key Set</i>, NGA Online Editions, 2019. Exhibition history: Janet Blyberg, <i>Alfred Stieglitz Lifetime Exhibitions</i> (originally published 2002). © National Gallery of Art, Washington. Images served by the National Gallery of Art IIIF image service. This is an independent interactive edition; see <a href="#about">About</a>.
+</div></footer>
+<script src="data/keyset.js"></script>
+<script src="data/exhibitions.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
