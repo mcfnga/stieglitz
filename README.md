@@ -66,6 +66,6 @@ Open `index.html` in a browser. Or serve the folder with `python3 -m http.server
 - **Essays:** transcribed from the essay pages of the online edition as captured by the Internet Archive in 2024. Figures of works in NGA’s collection are shown from its image service.
 - **Images:** every image that does not come from the NGA IIIF image service is stored in this repository, in `assets/figures/`: figures of works in other collections, book and journal illustrations, and NGA technical images, all taken from the image files of the 2019 online edition. Their credit and copyright lines are in each caption.
 - **Images:** served by the NGA IIIF image service and matched by accession number using [NGA open data](https://github.com/NationalGalleryOfArt/opendata). In that data set these images are **not** flagged as open access, so check NGA’s terms before any public or commercial use.
-- **Subject groups:** a browsing aid added for this edition, assigned from titles and NGA open-data keywords. They are not part of the publication.
+- **Subjects:** the twelve subjects of the 2019 online edition’s “Browse by subject” page, assigned from the keywords (and, for Europe, the place executed) in NGA’s open data. Animals combines the keywords Horses, Goat, Dog, Birds, Cattle, Sheep and Horse races.
 
 Text © National Gallery of Art, Washington.

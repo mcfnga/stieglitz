@@ -42,7 +42,7 @@
   const fmt = n => n.toLocaleString('en-US');
 
   /* ---------- derived data ---------- */
-  const GROUPS = ["Georgia O'Keeffe", 'Equivalents and clouds', 'Other portraits', 'Lake George', 'New York City', 'Europe', 'Other'];
+  const GROUPS = ['Animals', 'Architecture', 'Clouds', 'Europe', "Georgia O'Keeffe", 'Lake George', 'Landscape', 'New York City', 'Portraits', 'Transportation', 'Trees', 'Weather'];
   const MEDIA = ['Gelatin silver print', 'Platinum print', 'Palladium print', 'Photogravure', 'Carbon print', 'Autochrome', 'Other'];
   for (const o of ITEMS) { o._ex = [...new Set((o.lex || []).filter(Boolean))]; o._pp = []; }
   for (const [name, list] of Object.entries(PEOPLE)) for (const k of list) { const o = BY.get(k); if (o) o._pp.push(name); }
@@ -647,7 +647,7 @@
     </dl>
     <section class="sect2">
       <div class="sh"><h2>Browse by subject</h2><a href="#browse">All photographs →</a></div>
-      <p class="lead">Groupings added for this edition from titles and the Gallery’s open data. A photograph can be in more than one.</p>
+      <p class="lead">The twelve subjects of the original online edition, assigned from the keywords in the Gallery’s open data. A photograph can be in more than one.</p>
       <div class="subjects">${groupTiles.map(([g, n, o]) => `<a href="#browse" data-group="${esc(g)}"><div class="im">${o ? `<img loading="lazy" src="${IIIF_SQ(o.img, 300)}" alt="">` : ''}</div><b>${esc(g)}</b><span>${fmt(n)}</span></a>`).join('')}</div>
     </section>
     ${ES.length ? `<section class="sect2">
@@ -692,8 +692,8 @@
       <p>The former online edition listed the related Key Set prints at the foot of each exhibition page; the current nga.gov pages do not. Here those lists are rebuilt from the “Lifetime exhibitions” lines in the Key Set entries, matched to exhibitions by year and city and, where several exhibitions share a year and city, by catalogue number. For three exhibitions checked against the former pages (1897 Toronto, 1904 Washington, 1909 Dresden) the rebuilt lists are identical. Of 1,002 such lines, 1,000 are linked; 45 links rest on explicit rules (for example, “R.P.S.” as the Royal Photographic Society’s annual exhibition) and should be treated as editorial inferences.</p>
       <h2>Symbols</h2>
       ${EXD.collection.symbol_key.map(s => `<p><sup>${esc(s.symbol)}</sup> ${esc(s.meaning)}.</p>`).join('')}
-      <h2>Subject groups</h2>
-      <p>The subject groups are a browsing aid added for this edition; they are not part of Greenough’s publication. They were assigned from each photograph’s title (Georgia O’Keeffe; Equivalents and clouds) and from the Gallery’s open-data keywords and places executed (Lake George, New York City, Europe, Other portraits).</p>
+      <h2>Subjects</h2>
+      <p>The twelve subjects are those of the 2019 online edition’s “Browse by subject” page. They are assigned here from the keywords in the National Gallery of Art’s open data: each subject is the keyword of the same name (Portraits from “Portrait”; Georgia O’Keeffe from “O’Keeffe, Georgia”), except Europe, which uses the place where the photograph was made (Germany, Italy, the Netherlands, France, Austria, Switzerland, England or “Europe”), and Animals, which combines the keywords Horses, Goat, Dog, Birds, Cattle, Sheep and Horse races. A photograph can be in several subjects; ${fmt(ITEMS.filter(o => !o.g.length).length)} have none of these keywords and appear only in the full list.</p>
       <table>${rows.map(([k, v]) => `<tr><td>${esc(k)}</td><td class="r">${fmt(v)}</td></tr>`).join('')}</table>
       <h2>About the exhibition history</h2>
       ${EXD.collection.introduction_html}

@@ -351,7 +351,7 @@ nav.main a,.dd summary{padding:8px 12px;border-radius:6px;color:var(--muted);cur
 .sect2 .sh h2{font-size:24px;font-weight:600;margin:0 0 6px}
 .sect2 .sh a{font-size:14px;white-space:nowrap}
 .sect2 .lead{color:var(--muted);margin:0 0 22px;max-width:64ch}
-.subjects{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:16px}
+.subjects{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:20px 16px}
 .subjects a{color:inherit;display:block}
 .subjects a:hover{text-decoration:none}
 .subjects .im{aspect-ratio:1;background:var(--mat);border-radius:4px;overflow:hidden;margin-bottom:8px}
