@@ -373,8 +373,24 @@
   const leadFig = e => e.blocks.find(b => b.t === 'fig' && !b.label);
   const wordsOf = e => e.blocks.reduce((n, b) => n + ((b.t === 'p' || b.t === 'person' || b.t === 'quote') ? strip(b.h).split(/\s+/).length : 0), 0);
   const pageLead = p => { const i = p.blocks.findIndex(b => b.t === 'p' || b.t === 'person'); const f = p.blocks.find((b, k) => (b.t === 'fig') && !b.label && (i < 0 || k < i)); return f; };
-  const pageCard = p => { const f = pageLead(p) || p.blocks.find(b => b.t === 'fig' && b.img);
-    return `<a class="escard" href="#page-${p.id}"><div class="im">${f && f.img ? `<img loading="lazy" src="${IIIF(f.img, 600)}" alt="">` : ''}</div><div class="tx"><b>${esc(p.short)}</b>${p.author ? `<div class="mt">${esc(p.author)}</div>` : ''}<div class="mt">About ${Math.max(1, Math.round(wordsOf(p) / 230))} min read</div></div></a>`; };
+  // card images chosen for specific pages (Key Set number, or an external image URL)
+  const CARD_IMAGES = {
+    'practices-lantern-slides': { ks: 264 },
+    'authors': { url: 'https://www.nga.gov/sites/default/files/contextual/styles/15x16__focal_point_scale_and_crop__md-lg/public/2025-05/nga-026_133940_010__jpg/5401881.jpg?itok=eD0GLIcO&h=9048c5eb' },
+    'people': { ks: 1018 },
+    'portfolios': { ks: 1355 },
+    'practices-chronology': { ks: 322 },
+    'notes-to-the-reader': { ks: 1039 }
+  };
+  const cardImg = p => {
+    const c = CARD_IMAGES[p.id];
+    if (c && c.ks && BY.get(c.ks) && BY.get(c.ks).img) return IIIF(BY.get(c.ks).img, 600);
+    if (c && c.url) return c.url;
+    const f = pageLead(p) || p.blocks.find(b => b.t === 'fig' && b.img);
+    return f && f.img ? IIIF(f.img, 600) : '';
+  };
+  const pageCard = p => { const src = cardImg(p);
+    return `<a class="escard" href="#page-${p.id}"><div class="im">${src ? `<img loading="lazy" src="${esc(src)}" alt="" onerror="this.remove()">` : ''}</div><div class="tx"><b>${esc(p.short)}</b>${p.author ? `<div class="mt">${esc(p.author)}</div>` : ''}<div class="mt">About ${Math.max(1, Math.round(wordsOf(p) / 230))} min read</div></div></a>`; };
   const SECTION_LABEL = { career: 'Stieglitz Career Overview', practices: 'Stieglitz’s Photographic Practices and Processes', essays: 'Essay', people: 'People in the Key Set', about: 'About the publication' };
 
   /* in-page navigation: entries [{id, label, level}] */
