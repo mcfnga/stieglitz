@@ -2,7 +2,7 @@
 
 A static website that combines two National Gallery of Art online publications:
 
-- **Alfred Stieglitz Key Set** by Sarah Greenough (NGA Online Editions, 2019): all 1,642 photographs with their full catalogue entries
+- **Alfred Stieglitz Key Set** by Sarah Greenough (NGA Online Editions, 2019): all 1,642 photographs with their full catalogue entries, and her four-part essay “The Key Set”
 - **Alfred Stieglitz Lifetime Exhibitions** by Janet Blyberg (originally published 2002): 180 exhibitions of Stieglitz’s work held during his lifetime, 1888–1944
 
 Photographs and exhibitions are linked both ways. Each photograph page lists the lifetime exhibitions it appeared in, and each exhibition page shows its checklist with the matching Key Set prints.
@@ -13,6 +13,7 @@ This is an independent edition and is not published by the National Gallery of A
 
 - **Homepage:** featured photographs, browsing by subject, an exhibitions-per-year timeline, and the most-exhibited prints
 - **Photographs:** full-text search, plus filters for subject, date made, medium, lifetime exhibition and what an entry includes; grid and list views
+- **Essays:** the four parts of “The Key Set” with linked notes, figures from NGA’s image service, Key Set numbers linked to photograph pages, and full-text search across the essays
 - **A page for each photograph:** catalogue data, related prints, remarks, collections, linked lifetime exhibitions, provenance and bibliography, and a link to `nga.gov/accession/<accession number>`
 - **Exhibitions:** a decade and year index with search and filters
 - **A page for each exhibition:** venue, organizer, dates, works exhibited (with matching Key Set prints), installation-photograph notes and reviews
@@ -27,6 +28,7 @@ assets/styles.css          styles (light and dark mode)
 assets/app.js              the application (no build step, no dependencies)
 data/keyset.js             Key Set catalogue data (window.KEYSET)
 data/exhibitions.js        exhibition data (window.EXHIBITIONS)
+data/essays.js             essay text, figures and notes (window.ESSAYS)
 data/source/               full exhibition data set (JSON) and its JSON Schema
 .nojekyll                  tells GitHub Pages to serve files as-is
 ```
@@ -51,6 +53,7 @@ Open `index.html` in a browser. Or serve the folder with `python3 -m http.server
 - **Links between exhibitions and Key Set prints:** rebuilt from the “Lifetime exhibitions” lines in the Key Set entries, because the current nga.gov exhibition pages no longer list the prints.
   - Lines are matched by year and city. Where several exhibitions share a year and city, they are matched by catalogue number.
   - 1,000 of 1,002 lines are linked. 45 of those links rest on stated rules (for example, “R.P.S.” is taken to mean the Royal Photographic Society’s annual exhibition). Each rule is recorded in `data/source/stieglitz-lifetime-exhibitions.json`.
+- **Essays:** transcribed from the essay pages of the online edition as captured by the Internet Archive in 2024. Figures of works in NGA’s collection are shown from its image service. Figures of works held elsewhere are listed by caption only; their images are not included.
 - **Images:** served by the NGA IIIF image service and matched by accession number using [NGA open data](https://github.com/NationalGalleryOfArt/opendata). In that data set these images are **not** flagged as open access, so check NGA’s terms before any public or commercial use.
 - **Subject groups:** a browsing aid added for this edition, assigned from titles and NGA open-data keywords. They are not part of the publication.
 

@@ -9,6 +9,8 @@
   const BY = new Map(ITEMS.map(o => [o.ks, o]));
   const EXS = EXD.exhibitions;
   const EXBY = new Map(EXS.map(e => [e.id, e]));
+  const ES = window.ESSAYS || [];
+  const ESBY = new Map(ES.map(e => [e.id, e]));
   const app = document.getElementById('app');
   const qInput = document.getElementById('q');
 
@@ -51,6 +53,10 @@
     e._s = norm([e.year, e.place, e.index_title, e.title, e.venue, e.organizer, e.dates_text, (e.notes || []).join(' '),
       e.works.map(w => w[2]).join(' '), e.reviews.join(' ')].join(' '));
   }
+
+  const PARAS = [];
+  for (const e of ES) e.blocks.forEach((b, i) => { if (b.t === 'p' || b.t === 'quote') PARAS.push({ e, i, h: b.h, n: norm(b.h) }); });
+  const essayHits = q => { const T = norm(q).split(/\s+/).filter(Boolean); return T.length ? PARAS.filter(p => T.every(t => p.n.includes(t))) : []; };
 
   /* ---------- state ---------- */
   const S = { q: '', g: new Set(), m: new Set(), h: new Set(), ex: '', y0: YMIN, y1: YMAX, sort: 'ks', view: 'grid', shown: 96, scroll: 0 };
@@ -171,6 +177,7 @@
           <div class="tools"><label class="sr" for="sort">Sort</label><select id="sort">${sorts.map(([v, l]) => `<option value="${v}"${S.sort === v ? ' selected' : ''}>${l}</option>`).join('')}</select>
           <div class="seg" role="group" aria-label="View"><button data-view="grid" class="${S.view === 'grid' ? 'on' : ''}">Grid</button><button data-view="list" class="${S.view === 'list' ? 'on' : ''}">List</button></div></div></div>
         ${chipsHTML()}
+        ${(() => { const n = S.q.trim() ? essayHits(S.q).length : 0; return n ? `<div class="alsoin">Also in the essays: <a href="#essays" data-essayq="${esc(S.q)}">${n} passage${n > 1 ? 's' : ''} mention “${esc(S.q)}” →</a></div>` : ''; })()}
         <div id="results"></div>
         <div class="empty" id="empty" hidden>No photographs match. Try fewer words or remove a filter.</div>
         <button class="btn more" id="more" hidden></button>
@@ -346,6 +353,80 @@
     document.title = `${exLabel(e)}: ${exTitle(e)} · Alfred Stieglitz Lifetime Exhibitions`;
   }
 
+  /* ---------- essays ---------- */
+  const leadFig = e => e.blocks.find(b => b.t === 'fig' && !b.label);
+  const wordsOf = e => e.blocks.reduce((n, b) => n + (b.h ? strip(b.h).split(/\s+/).length : 0), 0);
+  let ESQ = '';
+  let pendingPara = null;
+  function figHTML(b, lead) {
+    const label = b.label ? `<b>${esc(b.label)}</b>` : '';
+    if (b.t === 'figgroup' && b.items && b.items.length) {
+      return `<figure class="efig group"><div class="frame">${b.items.map(it => `<a href="#ks-${it.ks}"><img loading="lazy" src="${IIIF(it.img, 500)}" alt="${esc(it.alt)}"></a>`).join('')}</div><figcaption>${label}${b.cap}</figcaption></figure>`;
+    }
+    if (b.img) {
+      const link = b.ks ? `#ks-${b.ks}` : `https://nga.gov/accession/${encodeURIComponent(b.acc)}`;
+      const ext = b.ks ? '' : ' target="_blank" rel="noopener"';
+      const dims = b.w && b.h ? ` width="${Math.round(b.w * Math.min(1, 1200 / Math.max(b.w, b.h)))}" height="${Math.round(b.h * Math.min(1, 1200 / Math.max(b.w, b.h)))}"` : '';
+      return `<figure class="efig${lead ? ' lead' : ''}"><div class="frame"><a href="${link}"${ext}><img ${lead ? '' : 'loading="lazy" '}src="${IIIF(b.img, 1200)}"${dims} alt="${esc(b.alt)}"></a></div><figcaption>${label}${b.cap}</figcaption></figure>`;
+    }
+    return `<figure class="efig noimg"><div class="frame">Image not reproduced here: this work is not in the National Gallery of Art’s collection.</div><figcaption>${label}${b.cap}</figcaption></figure>`;
+  }
+  function renderEssays() {
+    const hits = ESQ.trim() ? essayHits(ESQ) : [];
+    const T = norm(ESQ).split(/\s+/).filter(Boolean);
+    app.innerHTML = `<div class="exlist">
+      <h1 class="count" style="font-size:28px;margin:4px 0 6px">The Key Set</h1>
+      <p class="note" style="font-size:15px;margin:0 0 4px">An essay in four parts by ${esc(ES[0] ? ES[0].author : '')}, from the NGA Online Edition (2019).</p>
+      <div class="eslist">${ES.map(e => { const f = leadFig(e); const nf = e.blocks.reduce((n, b) => n + (b.label ? (b.label.match(/\d+/g) || []).length : 0), 0);
+        return `<a class="escard" href="#essay-${e.id}"><div class="im">${f && f.img ? `<img loading="lazy" src="${IIIF(f.img, 600)}" alt="">` : ''}</div>
+        <div class="tx"><b>${esc(e.short)}</b>${e.epigraph[0] ? `<div class="ep">${e.epigraph[0]}</div>` : ''}<div class="mt">About ${Math.max(1, Math.round(wordsOf(e) / 230))} min read · ${nf} figures · ${e.notes.length} notes</div></div></a>`; }).join('')}</div>
+      <label class="search" style="max-width:520px"><span class="sr">Search the essays</span><input id="esq" type="search" placeholder="Search the essays…" value="${esc(ESQ)}"></label>
+      <div class="hits">${ESQ.trim() ? `<p class="note">${hits.length} passage${hits.length === 1 ? '' : 's'} found</p>` + hits.slice(0, 100).map(h => {
+        const t = strip(h.h); const i = Math.max(0, norm(t).indexOf(T[0])); const a = Math.max(0, i - 90), z = Math.min(t.length, i + 160);
+        return `<a class="hit" href="#essay-${h.e.id}" data-para="${h.i}"><small>${esc(h.e.short)}</small>${a ? '…' : ''}${hl(esc(t.slice(a, z)), T)}${z < t.length ? '…' : ''}</a>`; }).join('') : ''}</div>
+    </div>`;
+    const inp = document.getElementById('esq');
+    let tm; inp.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => { ESQ = inp.value; const pos = inp.selectionStart; renderEssays(); const n = document.getElementById('esq'); n.focus(); n.setSelectionRange(pos, pos); }, 200); });
+    document.title = 'Essays · Alfred Stieglitz Key Set';
+  }
+  function renderEssay(id) {
+    const e = ESBY.get(id);
+    if (!e) { app.innerHTML = `<div class="empty">Essay not found. <a href="#essays">All essays</a></div>`; return; }
+    const i = ES.indexOf(e), prev = ES[i - 1], next = ES[i + 1];
+    const lead = leadFig(e);
+    const body = e.blocks.map((b, n) => {
+      if (b === lead) return '';
+      if (b.t === 'p') return `<p id="p-${n}"${/^Originally published/.test(strip(b.h)) ? ' class="small"' : ''}>${b.h}</p>`;
+      if (b.t === 'quote') return `<blockquote id="p-${n}">${b.h}</blockquote>`;
+      if (b.t === 'h2' || b.t === 'h3' || b.t === 'h4') return `<h2>${b.h}</h2>`;
+      if (b.t === 'ul' || b.t === 'ol') return `<${b.t}>${b.items.map(x => `<li>${x}</li>`).join('')}</${b.t}>`;
+      if (b.t === 'fig' || b.t === 'figgroup') return figHTML(b);
+      return '';
+    }).join('');
+    app.innerHTML = `<article class="essay">
+      <div class="onav"><a class="btn" href="#essays">← Essays</a><span class="pos">Part ${i + 1} of ${ES.length}</span></div>
+      <div class="kicker">Alfred Stieglitz Key Set · Essay</div>
+      <h1>${esc(e.title)}</h1>
+      <p class="byline">${esc(e.author || '')}</p>
+      ${e.epigraph.length ? `<div class="epigraph">${e.epigraph.map(x => `<p>${x}</p>`).join('')}</div>` : ''}
+      ${lead ? figHTML(lead, true) : ''}
+      <div class="body">${body}</div>
+      ${e.notes.length ? `<section class="sec notes"><h2>Notes</h2><ol>${e.notes.map((t, k) => `<li id="fn-${e.id}-${k + 1}">${t} <a class="backref" href="#essay-${e.id}" data-jump="fnref-${e.id}-${k + 1}" aria-label="Back to text">↩</a></li>`).join('')}</ol></section>` : ''}
+      <nav class="epager" aria-label="Essay parts">${prev ? `<a id="prev" href="#essay-${prev.id}"><small>Previous</small>${esc(prev.title)}</a>` : '<span></span>'}${next ? `<a id="next" class="nx" href="#essay-${next.id}"><small>Next</small>${esc(next.title)}</a>` : ''}</nav>
+    </article>`;
+    document.title = `${e.title} · Alfred Stieglitz Key Set`;
+    if (pendingPara != null) {
+      const el = document.getElementById('p-' + pendingPara); pendingPara = null;
+      if (el) {
+        const go = () => el.scrollIntoView({ block: 'center' });
+        requestAnimationFrame(go); setTimeout(go, 350); setTimeout(go, 900);
+        el.classList.add('para-flash'); setTimeout(() => el.classList.remove('para-flash'), 2200);
+        return true;
+      }
+    }
+    return false;
+  }
+
   /* ---------- home ---------- */
   const FEATURED = [82, 92, 277, 287, 310, 460, 949, 1114];
   function renderHome() {
@@ -361,7 +442,7 @@
       <div>
         <h1>Alfred Stieglitz Key Set</h1>
         <p>All ${fmt(ITEMS.length)} photographs in the Key Set at the National Gallery of Art, with Sarah Greenough’s catalogue entries, linked to ${fmt(EXS.length)} exhibitions of Stieglitz’s work held during his lifetime.</p>
-        <div class="ctas"><a class="btn primary" href="#browse">Browse the photographs</a><a class="btn" href="#exhibitions">Explore the exhibitions</a><a class="btn" href="#biography">Biography</a></div>
+        <div class="ctas"><a class="btn primary" href="#browse">Browse the photographs</a><a class="btn" href="#essays">Read the essays</a><a class="btn" href="#exhibitions">Explore the exhibitions</a></div>
       </div>
       <div class="mosaic">${feat.map(o => `<a href="#ks-${o.ks}"><img src="${IIIF_SQ(o.img, 400)}" alt="${esc(o.alt || o.t)}"><span>${esc(o.t)}, ${esc(String(o.y))}</span></a>`).join('')}</div>
     </section>
@@ -376,6 +457,11 @@
       <p class="lead">Groupings added for this edition from titles and the Gallery’s open data. A photograph can be in more than one.</p>
       <div class="tiles">${groupTiles.map(([g, n, o]) => `<a class="tile" href="#browse" data-group="${esc(g)}"><div class="im">${o ? `<img loading="lazy" src="${IIIF_SQ(o.img, 144)}" alt="">` : ''}</div><div><b>${esc(g)}</b><span>${fmt(n)} photographs</span></div></a>`).join('')}</div>
     </section>
+    ${ES.length ? `<section class="sect">
+      <h2>Read the essay</h2>
+      <p class="lead">Sarah Greenough’s essay on the Key Set and Stieglitz’s photographs, in four parts.</p>
+      <div class="eslist" style="margin-top:0">${ES.map(e => { const f = leadFig(e); return `<a class="escard" href="#essay-${e.id}"><div class="im">${f && f.img ? `<img loading="lazy" src="${IIIF(f.img, 600)}" alt="">` : ''}</div><div class="tx"><b>${esc(e.short)}</b>${e.epigraph[0] ? `<div class="ep">${e.epigraph[0]}</div>` : ''}</div></a>`; }).join('')}</div>
+    </section>` : ''}
     <section class="sect">
       <h2>Exhibitions, year by year</h2>
       <p class="lead">Number of exhibitions that included Stieglitz’s photographs each year, from his first known show in 1888 to his death in 1946. Select a bar to jump to that year.</p>
@@ -400,11 +486,13 @@
   function renderAbout() {
     const rows = [['Key Set photographs', ITEMS.length], ...GROUPS.map(g => [g, ITEMS.filter(o => o.g.includes(g)).length])];
     app.innerHTML = `<article class="prose"><h1>About this edition</h1>
-      <p>This site combines two National Gallery of Art online publications: <i>Alfred Stieglitz Key Set</i> by Sarah Greenough (NGA Online Editions, published April 25, 2019) and <i>Alfred Stieglitz Lifetime Exhibitions</i> by Janet Blyberg (originally published 2002 and adapted for the online edition). It is an independent interactive version and is not published by the National Gallery of Art.</p>
+      <p>This site combines two National Gallery of Art online publications: <i>Alfred Stieglitz Key Set</i> by Sarah Greenough (NGA Online Editions, published April 25, 2019), including her four-part essay “The Key Set,” and <i>Alfred Stieglitz Lifetime Exhibitions</i> by Janet Blyberg (originally published 2002 and adapted for the online edition). It is an independent interactive version and is not published by the National Gallery of Art.</p>
       <p>The Key Set catalogue covers 1,642 photographs in the Alfred Stieglitz Collection. According to the provenance in each entry, 1,640 were gifts of Georgia O’Keeffe to the Gallery (1,311 in 1949 and 329 in 1980), and two were gifts of the Georgia O’Keeffe Foundation in 1990.</p>
       <h2>Where the content comes from</h2>
       <p>Catalogue text was extracted from the PDF of the 2019 edition and reflects the catalogue as of that date. Exhibition records were transcribed from the exhibition pages on nga.gov as saved in November 2026; the list of exhibitions comes from the index page as captured by the Internet Archive on September 29, 2024. The Gallery may have revised either publication since.</p>
       <p>Images are served by the Gallery’s IIIF image service and matched to entries by accession number using the Gallery’s open data (<a href="https://github.com/NationalGalleryOfArt/opendata" target="_blank" rel="noopener">NationalGalleryOfArt/opendata</a>). In that data set these images are not flagged as open access. Image descriptions used as alternative text come from the same data.</p>
+      <h2>The essays</h2>
+      <p>The text of Sarah Greenough’s essay “The Key Set” and its notes were transcribed from the online edition’s essay pages as captured by the Internet Archive in 2024. Figures of works in the National Gallery of Art’s collection are shown from the Gallery’s IIIF image service and link to their Key Set entries or Gallery records; figures of works in other collections are listed by caption only. Key Set numbers mentioned in the text link to the photographs in this edition.</p>
       <h2>How exhibitions and photographs are linked</h2>
       <p>The former online edition listed the related Key Set prints at the foot of each exhibition page; the current nga.gov pages do not. Here those lists are rebuilt from the “Lifetime exhibitions” lines in the Key Set entries, matched to exhibitions by year and city and, where several exhibitions share a year and city, by catalogue number. For three exhibitions checked against the former pages (1897 Toronto, 1904 Washington, 1909 Dresden) the rebuilt lists are identical. Of 1,002 such lines, 1,000 are linked; 45 links rest on explicit rules (for example, “R.P.S.” as the Royal Photographic Society’s annual exhibition) and should be treated as editorial inferences.</p>
       <h2>Symbols</h2>
@@ -433,7 +521,13 @@
   });
   app.addEventListener('click', ev => {
     const t = ev.target.closest('button, .hist div, a, [data-zoom]'); if (!t) return;
-    if (t.dataset.jump) { ev.preventDefault(); document.getElementById(t.dataset.jump)?.scrollIntoView({ behavior: 'smooth' }); return; }
+    if (t.dataset.jump) {
+      ev.preventDefault(); const el = document.getElementById(t.dataset.jump);
+      if (el) { el.scrollIntoView({ block: el.tagName === 'LI' ? 'start' : 'center' }); el.classList.add('para-flash'); setTimeout(() => el.classList.remove('para-flash'), 1600); }
+      return;
+    }
+    if (t.dataset.essayq != null) { ESQ = t.dataset.essayq; return; }
+    if (t.dataset.para != null) { pendingPara = +t.dataset.para; if (location.hash === t.getAttribute('href')) { ev.preventDefault(); renderEssay(location.hash.slice(7)); } return; }
     if (t.dataset.group) { ev.preventDefault(); resetFilters(); S.g = new Set([t.dataset.group]); update(); return; }
     if (t.dataset.exfilter) { ev.preventDefault(); resetFilters(); S.ex = t.dataset.exfilter; update(); return; }
     if (t.dataset.sort) { ev.preventDefault(); resetFilters(); S.sort = t.dataset.sort; update(); return; }
@@ -459,7 +553,7 @@
     const typing = /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
     if (ev.key === '/' && !typing) { ev.preventDefault(); qInput.focus(); return; }
     if (document.querySelector('.lb')) { if (ev.key === 'Escape') closeLightbox(); return; }
-    if (typing || !/^#(ks|ex)-/.test(location.hash)) return;
+    if (typing || !/^#(ks|ex|essay)-/.test(location.hash)) return;
     if (ev.key === 'ArrowLeft') { const a = document.getElementById('prev'); if (a) location.hash = a.getAttribute('href'); }
     if (ev.key === 'ArrowRight') { const a = document.getElementById('next'); if (a) location.hash = a.getAttribute('href'); }
   });
@@ -470,6 +564,8 @@
     let m, sect = 'home';
     if ((m = h.match(/^ks-(\d+)$/))) { sect = 'browse'; route.current = 'ks'; renderObject(+m[1]); window.scrollTo(0, 0); }
     else if ((m = h.match(/^ex-(.+)$/))) { sect = 'exhibitions'; route.current = 'ex'; renderExhibition(decodeURIComponent(m[1])); window.scrollTo(0, 0); }
+    else if ((m = h.match(/^essay-(.+)$/))) { sect = 'essays'; route.current = 'essay'; if (!renderEssay(m[1])) window.scrollTo(0, 0); }
+    else if (h === 'essays') { sect = 'essays'; route.current = 'essays'; renderEssays(); window.scrollTo(0, 0); }
     else if ((m = h.match(/^exhibitions(?:-(\d{4}))?$/))) { sect = 'exhibitions'; route.current = 'exhibitions'; window.scrollTo(0, 0); renderExhibitions(m[1] ? +m[1] : null); }
     else if (h === 'browse') { sect = 'browse'; route.current = 'browse'; renderBrowse(true); }
     else if (h === 'biography') { sect = 'biography'; route.current = 'biography'; renderBio(); window.scrollTo(0, 0); }
