@@ -551,7 +551,7 @@
     let tm; inp.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => { ESQ = inp.value; const pos = inp.selectionStart; renderEssays(); const n = document.getElementById('esq'); n.focus(); n.setSelectionRange(pos, pos); }, 200); });
     document.title = 'Essays · Alfred Stieglitz Key Set';
   }
-  function renderEssay(id) {
+  function renderEssay(id, anchor) {
     const e = ESBY.get(id);
     if (!e) { app.innerHTML = `<div class="empty">Essay not found. <a href="#essays">All essays</a></div>`; return; }
     const i = ES.indexOf(e), prev = ES[i - 1], next = ES[i + 1];
@@ -581,6 +581,10 @@
     </article>${etoc.side}</div>`;
     setTimeout(scrollSpy, 0);
     document.title = `${e.title} · Alfred Stieglitz Key Set`;
+    if (anchor) {
+      const el = document.getElementById(anchor);
+      if (el) { const go = () => el.scrollIntoView({ block: 'start' }); requestAnimationFrame(go); setTimeout(go, 300); setTimeout(go, 900); el.classList.add('para-flash'); setTimeout(() => el.classList.remove('para-flash'), 2000); return true; }
+    }
     if (pendingPara != null) {
       const el = document.getElementById('p-' + pendingPara); pendingPara = null;
       if (el) {
@@ -743,7 +747,7 @@
     if ((m = h.match(/^ks-(\d+)$/))) { sect = 'browse'; route.current = 'ks'; renderObject(+m[1]); window.scrollTo(0, 0); }
     else if ((m = h.match(/^ex-(.+)$/))) { sect = 'exhibitions'; route.current = 'ex'; renderExhibition(decodeURIComponent(m[1])); window.scrollTo(0, 0); }
     else if ((m = h.match(/^page-(.+?)(?:--(.+))?$/))) { const pg = PGBY.get(m[1]); sect = pg ? ({ career: 'essays', essays: 'essays', practices: 'practices', people: 'people', about: 'about' }[pg.section]) : 'essays'; route.current = 'page'; if (!renderPage(m[1], m[2])) window.scrollTo(0, 0); }
-    else if ((m = h.match(/^essay-(.+)$/))) { sect = 'essays'; route.current = 'essay'; if (!renderEssay(m[1])) window.scrollTo(0, 0); }
+    else if ((m = h.match(/^essay-(.+?)(?:--(.+))?$/))) { sect = 'essays'; route.current = 'essay'; if (!renderEssay(m[1], m[2])) window.scrollTo(0, 0); }
     else if (h === 'essays') { sect = 'essays'; route.current = 'essays'; renderEssays(); window.scrollTo(0, 0); }
     else if ((m = h.match(/^exhibitions(?:-(\d{4}))?$/))) { sect = 'exhibitions'; route.current = 'exhibitions'; window.scrollTo(0, 0); renderExhibitions(m[1] ? +m[1] : null); }
     else if (h === 'browse') { sect = 'browse'; route.current = 'browse'; renderBrowse(true); }
