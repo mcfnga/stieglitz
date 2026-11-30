@@ -621,51 +621,51 @@
     const y0 = EXS[0].year, y1 = 1946; const maxY = Math.max(...Object.values(exYears));
     let bars = ''; for (let y = y0; y <= y1; y++) { const n = exYears[y] || 0; bars += n ? `<a href="#exhibitions-${y}" style="height:${Math.max(4, n / maxY * 100)}%" title="${y}: ${n} exhibition${n > 1 ? 's' : ''}" aria-label="${y}: ${n} exhibitions"></a>` : `<a aria-hidden="true" tabindex="-1" style="height:2px;pointer-events:none"></a>`; }
     const groupTiles = GROUPS.map(g => { const list = ITEMS.filter(o => o.g.includes(g)); const pick = list[Math.floor(list.length / 3)]; return [g, list.length, pick]; });
-    const most = [...ITEMS].sort((a, b) => b._ex.length - a._ex.length || a.ks - b.ks).slice(0, 8);
+    const most = [...ITEMS].sort((a, b) => b._ex.length - a._ex.length || a.ks - b.ks).slice(0, 6);
     const works = EXS.reduce((n, e) => n + e.works.length, 0);
+    const hf = feat[Math.floor(Math.random() * feat.length)];
+    const more = ['career-1886-1894', 'practices', 'portfolios', 'people'].map(id => PGBY.get(id)).filter(Boolean);
     app.innerHTML = `
-    <section class="hero">
-      <div>
+    <section class="hero2">
+      <div class="hero-text">
         <h1>Alfred Stieglitz Key Set</h1>
-        <p>In 1949, Georgia O’Keeffe and the Alfred Stieglitz Estate donated 1,311 photographs by Alfred Stieglitz to the National Gallery of Art and placed on deposit an additional collection of 331 portraits of O’Keeffe, which were later given to the Gallery in 1980. This collection, known as the Key Set, is an unparalleled selection of Stieglitz’s photographs, containing at least one print of every mounted photograph in his possession at the time of his death. It remains one of the most important photographic collections in existence. Carefully selected by O’Keeffe to include the finest examples, the Key Set traces the evolution of Stieglitz’s work, from its inception in the 1880s to its rich maturation in the 1930s, and thoroughly documents all aspects of his decisive contribution to the art of photography.</p>
+        <p class="intro">In 1949, Georgia O’Keeffe and the Alfred Stieglitz Estate donated 1,311 photographs by Alfred Stieglitz to the National Gallery of Art and placed on deposit an additional collection of 331 portraits of O’Keeffe, which were later given to the Gallery in 1980. This collection, known as the Key Set, is an unparalleled selection of Stieglitz’s photographs, containing at least one print of every mounted photograph in his possession at the time of his death. It remains one of the most important photographic collections in existence. Carefully selected by O’Keeffe to include the finest examples, the Key Set traces the evolution of Stieglitz’s work, from its inception in the 1880s to its rich maturation in the 1930s, and thoroughly documents all aspects of his decisive contribution to the art of photography.</p>
         <p>Previously available only in print, the Alfred Stieglitz Key Set Online Edition represents the definitive publication on the artist’s work. Incorporating updated scholarship, including recent conservation findings, as well as overviews of the major periods in his art, robust search functionality, and advanced image viewing and comparison tools, the Online Edition opens up new avenues for researching—and being inspired by—Stieglitz’s work.</p>
-        <div class="ctas"><a class="btn primary" href="#browse">Browse the photographs</a><a class="btn" href="#essays">Read the essays</a><a class="btn" href="#exhibitions">Explore the exhibitions</a></div>
-        <p class="pdfcta"><a class="btn" href="downloads/alfred-stieglitz-key-set-2019.pdf" download><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M5 21h14"/></svg>Download the full publication (PDF, 91 MB)</a><span>The complete 2019 Key Set catalogue as a single file.</span></p>
+        <div class="ctas">
+          <a class="btn primary" href="#browse">Browse the photographs</a>
+          <a class="btn" href="#essays">Read the essays</a>
+          <a class="dl" href="downloads/alfred-stieglitz-key-set-2019.pdf" download><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M5 21h14"/></svg>Download the publication (PDF, 91&nbsp;MB)</a>
+        </div>
       </div>
-      <div class="mosaic">${feat.map(o => `<a href="#ks-${o.ks}"><img src="${IIIF_SQ(o.img, 400)}" alt="${esc(o.alt || o.t)}"><span>${esc(o.t)}, ${esc(String(o.y))}</span></a>`).join('')}</div>
+      ${hf ? `<figure class="hero-img"><a href="#ks-${hf.ks}"><img src="${IIIF(hf.img, 900)}" alt="${esc(hf.alt || hf.t)}"></a><figcaption><a href="#ks-${hf.ks}"><i>${esc(hf.t)}</i>, ${esc(String(hf.y))}</a> · Key Set ${hf.ks}</figcaption></figure>` : ''}
     </section>
-    <div class="stats">
-      <div class="stat"><b>${fmt(ITEMS.length)}</b><span>photographs, made ${YMIN}–${YMAX}</span></div>
-      <div class="stat"><b>${fmt(EXS.length)}</b><span>lifetime exhibitions, ${y0}–${EXS[EXS.length - 1].year}</span></div>
-      <div class="stat"><b>${fmt(works)}</b><span>exhibited works transcribed</span></div>
-      <div class="stat"><b>${fmt(ITEMS.filter(o => o._ex.length).length)}</b><span>Key Set prints linked to an exhibition</span></div>
-    </div>
-    <section class="sect">
-      <h2>Browse by subject</h2>
+    <dl class="stats2">
+      <div><dt>${fmt(ITEMS.length)}</dt><dd>photographs, ${YMIN}–${YMAX}</dd></div>
+      <div><dt>${fmt(EXS.length)}</dt><dd>lifetime exhibitions, ${y0}–${EXS[EXS.length - 1].year}</dd></div>
+      <div><dt>${fmt(works)}</dt><dd>exhibited works transcribed</dd></div>
+      <div><dt>${fmt(ITEMS.filter(o => o._ex.length).length)}</dt><dd>prints linked to an exhibition</dd></div>
+    </dl>
+    <section class="sect2">
+      <div class="sh"><h2>Browse by subject</h2><a href="#browse">All photographs →</a></div>
       <p class="lead">Groupings added for this edition from titles and the Gallery’s open data. A photograph can be in more than one.</p>
-      <div class="tiles">${groupTiles.map(([g, n, o]) => `<a class="tile" href="#browse" data-group="${esc(g)}"><div class="im">${o ? `<img loading="lazy" src="${IIIF_SQ(o.img, 144)}" alt="">` : ''}</div><div><b>${esc(g)}</b><span>${fmt(n)} photographs</span></div></a>`).join('')}</div>
+      <div class="subjects">${groupTiles.map(([g, n, o]) => `<a href="#browse" data-group="${esc(g)}"><div class="im">${o ? `<img loading="lazy" src="${IIIF_SQ(o.img, 300)}" alt="">` : ''}</div><b>${esc(g)}</b><span>${fmt(n)}</span></a>`).join('')}</div>
     </section>
-    ${ES.length ? `<section class="sect">
-      <h2>Read the essay</h2>
+    ${ES.length ? `<section class="sect2">
+      <div class="sh"><h2>Read the essay</h2><a href="#essays">All essays →</a></div>
       <p class="lead">Sarah Greenough’s essay on the Key Set and Stieglitz’s photographs, in four parts.</p>
-      <div class="eslist" style="margin-top:0">${ES.map(e => { const f = leadFig(e); return `<a class="escard" href="#essay-${e.id}"><div class="im">${f && f.img ? `<img loading="lazy" src="${IIIF(f.img, 600)}" alt="">` : ''}</div><div class="tx"><b>${esc(e.short)}</b>${e.epigraph[0] ? `<div class="ep">${e.epigraph[0]}</div>` : ''}</div></a>`; }).join('')}</div>
+      <div class="essays2">${ES.map(e => { const f = leadFig(e); return `<a href="#essay-${e.id}"><div class="im">${f && f.img ? `<img loading="lazy" src="${IIIF(f.img, 600)}" alt="">` : ''}</div><b>${esc(e.short || e.title)}</b>${e.epigraph && e.epigraph[0] ? `<span>${e.epigraph[0]}</span>` : ''}</a>`; }).join('')}</div>
+      ${more.length ? `<h3 class="more-h">Further reading</h3><div class="more2">${more.map(p => { const src = cardImg(p); return `<a href="#page-${p.id}"><div class="im">${src ? `<img loading="lazy" src="${esc(src)}" alt="" onerror="this.remove()">` : ''}</div><div><b>${esc(p.section === 'career' ? 'Career Overview' : p.short)}</b>${p.author ? `<span>${esc(p.author)}</span>` : ''}</div></a>`; }).join('')}</div>` : ''}
     </section>` : ''}
-    ${PG.length ? `<section class="sect">
-      <h2>Explore further</h2>
-      <p class="lead">A short illustrated overview of Stieglitz’s career, his photographic processes, his published photographs, and the people he photographed.</p>
-      <div class="eslist" style="margin-top:0">${['career-1886-1894', 'practices', 'portfolios', 'people'].map(id => PGBY.get(id)).filter(Boolean).map(p => pageCard(p).replace(`<b>${esc(p.short)}</b>`, `<b>${esc(p.section === 'career' ? 'Career Overview' : p.short)}</b>`)).join('')}</div>
-    </section>` : ''}
-    <section class="sect">
-      <h2>Exhibitions, year by year</h2>
+    <section class="sect2">
+      <div class="sh"><h2>Exhibitions, year by year</h2><a href="#exhibitions">All exhibitions →</a></div>
       <p class="lead">Number of exhibitions that included Stieglitz’s photographs each year, from his first known show in 1888 to his death in 1946. Select a bar to jump to that year.</p>
       <div class="timeline">${bars}</div>
       <div class="tl-axis"><span>${y0}</span><span>1900</span><span>1910</span><span>1920</span><span>1930</span><span>1946</span></div>
     </section>
-    <section class="sect">
-      <h2>Most exhibited during Stieglitz’s lifetime</h2>
+    <section class="sect2">
+      <div class="sh"><h2>Most exhibited during Stieglitz’s lifetime</h2><a href="#browse" data-sort="exh">See all →</a></div>
       <p class="lead">Key Set prints whose catalogue entries cite the most lifetime exhibitions.</p>
-      <div class="grid">${most.map(o => cardHTML(o).replace('</div></a>', `<div class="k">${o._ex.length} exhibitions</div></div></a>`)).join('')}</div>
-      <p style="margin-top:18px"><a href="#browse" data-sort="exh">See all, sorted by number of exhibitions →</a></p>
+      <div class="grid most">${most.map(o => cardHTML(o).replace('</div></a>', `<div class="k">${o._ex.length} exhibitions</div></div></a>`)).join('')}</div>
     </section>`;
     document.title = 'Alfred Stieglitz Key Set';
   }
