@@ -10,6 +10,9 @@
   const EXS = EXD.exhibitions;
   const EXBY = new Map(EXS.map(e => [e.id, e]));
   const ES = window.ESSAYS || [];
+  const PG = window.PAGES || [];
+  const PGBY = new Map(PG.map(p => [p.id, p]));
+  const PEOPLE = window.PEOPLE || {};
   const ESBY = new Map(ES.map(e => [e.id, e]));
   const app = document.getElementById('app');
   const qInput = document.getElementById('q');
@@ -25,7 +28,10 @@
   /* ---------- derived data ---------- */
   const GROUPS = ["Georgia O'Keeffe", 'Equivalents and clouds', 'Other portraits', 'Lake George', 'New York City', 'Europe', 'Other'];
   const MEDIA = ['Gelatin silver print', 'Platinum print', 'Palladium print', 'Photogravure', 'Carbon print', 'Autochrome', 'Other'];
-  for (const o of ITEMS) o._ex = [...new Set((o.lex || []).filter(Boolean))];
+  for (const o of ITEMS) { o._ex = [...new Set((o.lex || []).filter(Boolean))]; o._pp = []; }
+  for (const [name, list] of Object.entries(PEOPLE)) for (const k of list) { const o = BY.get(k); if (o) o._pp.push(name); }
+  const PEOPLE_NAMES = Object.keys(PEOPLE).sort((a, b) => a.localeCompare(b));
+  const personLabel = n => { const [last, first] = n.split(/,\s*/); return first ? `${first} ${last}` : n; };
   const HAS = [
     ['rem', 'Remarks', o => o.rem || o.note],
     ['rel', 'Related Key Set photographs', o => o.rel.length],
@@ -45,7 +51,7 @@
     const parts = [o.ks, 'key set ' + o.ks, o.t, o.d, o.m, o.acc, o.est, o.cr, o.mk.map(m => m.join(' ')).join(' '), o.dim.join(' '),
       (o.rem || []).join(' '), (o.note || []).join(' '), (o.ins || []).join(' '), (o.prov || []).join(' '), (o.exh || []).join(' '),
       ...['sc', 'oc', 'le', 'lp'].map(k => o[k] ? o[k][1].join(' ') : ''), o.bib.map(b => b.join(' ')).join(' '), o.g.join(' '),
-      o._ex.map(id => { const e = EXBY.get(id); return e ? exTitle(e) + ' ' + e.place : ''; }).join(' ')];
+      o._ex.map(id => { const e = EXBY.get(id); return e ? exTitle(e) + ' ' + e.place : ''; }).join(' '), o._pp.map(personLabel).join(' ')];
     o._s = norm(parts.join(' \u0001 '));
     o._t = norm(o.t);
   }
@@ -55,11 +61,12 @@
   }
 
   const PARAS = [];
-  for (const e of ES) e.blocks.forEach((b, i) => { if (b.t === 'p' || b.t === 'quote') PARAS.push({ e, i, h: b.h, n: norm(b.h) }); });
+  for (const e of ES) e.blocks.forEach((b, i) => { if (b.t === 'p' || b.t === 'quote') PARAS.push({ e, i, h: b.h, n: norm(b.h), href: '#essay-' + e.id, label: 'The Key Set: ' + e.short }); });
+  for (const pg of PG) pg.blocks.forEach((b, i) => { if (b.t === 'p' || b.t === 'quote' || b.t === 'person') PARAS.push({ e: pg, i, h: b.h, n: norm(b.h), href: '#page-' + pg.id, label: pg.short }); });
   const essayHits = q => { const T = norm(q).split(/\s+/).filter(Boolean); return T.length ? PARAS.filter(p => T.every(t => p.n.includes(t))) : []; };
 
   /* ---------- state ---------- */
-  const S = { q: '', g: new Set(), m: new Set(), h: new Set(), ex: '', y0: YMIN, y1: YMAX, sort: 'ks', view: 'grid', shown: 96, scroll: 0 };
+  const S = { q: '', g: new Set(), m: new Set(), h: new Set(), ex: '', person: '', y0: YMIN, y1: YMAX, sort: 'ks', view: 'grid', shown: 96, scroll: 0 };
   const X = { q: '', kind: 'all' };
   try {
     const saved = JSON.parse(sessionStorage.getItem('ks-state2') || 'null');
@@ -84,6 +91,7 @@
     if (skip !== 'm' && S.m.size && !S.m.has(o.mc)) return false;
     if (skip !== 'y' && (o.y < S.y0 || o.y > S.y1)) return false;
     if (skip !== 'x' && S.ex && !o._ex.includes(S.ex)) return false;
+    if (skip !== 'p' && S.person && !o._pp.includes(S.person)) return false;
     if (skip !== 'h') for (const k of S.h) { if (!HAS.find(h => h[0] === k)[2](o)) return false; }
     return true;
   }
@@ -133,6 +141,9 @@
     <div class="fgroup"><h3>Subject</h3>${GROUPS.map(g => opt('g', g, gc[g], S.g.has(g))).join('')}</div>
     <div class="fgroup"><h3>Date made</h3><div class="hist" aria-hidden="true">${hist}</div><div class="yr">${ysel('y0', S.y0)}<span>to</span>${ysel('y1', S.y1)}</div></div>
     <div class="fgroup"><h3>Medium</h3>${MEDIA.map(m => opt('m', m, mc[m], S.m.has(m))).join('')}</div>
+    <div class="fgroup"><h3>Person pictured</h3>${(() => { const pc = {}; for (const o of ITEMS) if (matches(o, 'p')) for (const n of o._pp) pc[n] = (pc[n] || 0) + 1;
+      return `<select data-personsel aria-label="Person pictured"><option value="">Anyone</option>${PEOPLE_NAMES.map(n => `<option value="${esc(n)}"${S.person === n ? ' selected' : ''}>${esc(n)} (${pc[n] || 0})</option>`).join('')}</select>`; })()}
+      <p class="note" style="margin:6px 0 0"><a href="#page-people">About these people →</a></p></div>
     <div class="fgroup"><h3>Shown in a lifetime exhibition</h3>${exsel}</div>
     <div class="fgroup"><h3>Entry includes</h3>${HAS.map(([k, l]) => `<label class="opt${hc[k] ? '' : ' zero'}"><input type="checkbox" data-f="h" value="${k}"${S.h.has(k) ? ' checked' : ''}><span>${esc(l)}</span><span class="n">${hc[k]}</span></label>`).join('')}</div>`;
   }
@@ -142,6 +153,7 @@
     for (const g of S.g) c.push(`<button class="chip" data-x="g" data-v="${esc(g)}">${esc(g)} ×</button>`);
     for (const m of S.m) c.push(`<button class="chip" data-x="m" data-v="${esc(m)}">${esc(m)} ×</button>`);
     if (S.y0 !== YMIN || S.y1 !== YMAX) c.push(`<button class="chip" data-x="y">${S.y0 === S.y1 ? S.y0 : S.y0 + '–' + S.y1} ×</button>`);
+    if (S.person) c.push(`<button class="chip" data-x="person"><b>Pictured</b> ${esc(personLabel(S.person))} ×</button>`);
     if (S.ex && EXBY.get(S.ex)) c.push(`<button class="chip" data-x="ex"><b>Exhibited</b> ${esc(exLabel(EXBY.get(S.ex)))} ×</button>`);
     for (const h of S.h) c.push(`<button class="chip" data-x="h" data-v="${h}"><b>Has</b> ${esc(HAS.find(x => x[0] === h)[1])} ×</button>`);
     if (c.length > 1) c.push(`<button class="chip clear" data-x="all">Clear all</button>`);
@@ -177,7 +189,7 @@
           <div class="tools"><label class="sr" for="sort">Sort</label><select id="sort">${sorts.map(([v, l]) => `<option value="${v}"${S.sort === v ? ' selected' : ''}>${l}</option>`).join('')}</select>
           <div class="seg" role="group" aria-label="View"><button data-view="grid" class="${S.view === 'grid' ? 'on' : ''}">Grid</button><button data-view="list" class="${S.view === 'list' ? 'on' : ''}">List</button></div></div></div>
         ${chipsHTML()}
-        ${(() => { const n = S.q.trim() ? essayHits(S.q).length : 0; return n ? `<div class="alsoin">Also in the essays: <a href="#essays" data-essayq="${esc(S.q)}">${n} passage${n > 1 ? 's' : ''} mention “${esc(S.q)}” →</a></div>` : ''; })()}
+        ${(() => { const n = S.q.trim() ? essayHits(S.q).length : 0; return n ? `<div class="alsoin">Also in the essays and texts: <a href="#essays" data-essayq="${esc(S.q)}">${n} passage${n > 1 ? 's' : ''} mention “${esc(S.q)}” →</a></div>` : ''; })()}
         <div id="results"></div>
         <div class="empty" id="empty" hidden>No photographs match. Try fewer words or remove a filter.</div>
         <button class="btn more" id="more" hidden></button>
@@ -188,7 +200,7 @@
     save();
   }
   function update() { S.shown = 96; S.scroll = 0; save(); if (route.current === 'browse') { renderBrowse(); window.scrollTo(0, 0); } else location.hash = 'browse'; }
-  function resetFilters() { S.q = ''; qInput.value = ''; S.g.clear(); S.m.clear(); S.h.clear(); S.ex = ''; S.y0 = YMIN; S.y1 = YMAX; }
+  function resetFilters() { S.q = ''; qInput.value = ''; S.g.clear(); S.m.clear(); S.h.clear(); S.ex = ''; S.person = ''; S.y0 = YMIN; S.y1 = YMAX; }
 
   /* ---------- object page ---------- */
   function linkKS(html) {
@@ -216,6 +228,7 @@
       ['Credit', esc(o.cr)], ['Accession', esc(o.acc)],
       o.est ? ['Stieglitz Estate no.', esc(o.est)] : null,
       ['Key Set no.', o.ks],
+      o._pp.length ? ['People pictured', o._pp.map(n => `<a href="#browse" data-person="${esc(n)}">${esc(personLabel(n))}</a>`).join(', ')] : null,
       o._ex.length ? ['Lifetime exhibitions', `<a href="#ks-${o.ks}" data-jump="s-le">${o._ex.length}</a>`] : null
     ].filter(Boolean);
     const rel = o.rel.length ? `<section class="sec" id="s-rel"><h2>Related Key Set photographs</h2><div class="rel">${o.rel.map(([k, note]) => { const r = BY.get(k); return r ? `<div>${cardHTML(r, 300)}${note ? `<div class="note">${esc(note)}</div>` : ''}</div>` : ''; }).join('')}</div></section>` : '';
@@ -355,7 +368,104 @@
 
   /* ---------- essays ---------- */
   const leadFig = e => e.blocks.find(b => b.t === 'fig' && !b.label);
-  const wordsOf = e => e.blocks.reduce((n, b) => n + (b.h ? strip(b.h).split(/\s+/).length : 0), 0);
+  const wordsOf = e => e.blocks.reduce((n, b) => n + ((b.t === 'p' || b.t === 'person' || b.t === 'quote') ? strip(b.h).split(/\s+/).length : 0), 0);
+  const pageLead = p => { const i = p.blocks.findIndex(b => b.t === 'p' || b.t === 'person'); const f = p.blocks.find((b, k) => (b.t === 'fig') && !b.label && (i < 0 || k < i)); return f; };
+  const pageCard = p => { const f = pageLead(p) || p.blocks.find(b => b.t === 'fig' && b.img);
+    return `<a class="escard" href="#page-${p.id}"><div class="im">${f && f.img ? `<img loading="lazy" src="${IIIF(f.img, 600)}" alt="">` : ''}</div><div class="tx"><b>${esc(p.short)}</b>${p.author ? `<div class="mt">${esc(p.author)}</div>` : ''}<div class="mt">About ${Math.max(1, Math.round(wordsOf(p) / 230))} min read</div></div></a>`; };
+  const SECTION_LABEL = { career: 'Stieglitz Career Overview', practices: 'Stieglitz’s Photographic Practices and Processes', essays: 'Essay', people: 'People in the Key Set', about: 'About the publication' };
+
+  /* in-page navigation: entries [{id, label, level}] */
+  function tocHTML(entries, title) {
+    if (!entries.length) return { side: '', top: '' };
+    const links = entries.map(e => `<a href="${esc(location.hash)}" data-jump="${esc(e.id)}" data-toc="${esc(e.id)}" class="${e.level === 2 ? 'l2' : ''}">${e.label}</a>`).join('');
+    return { side: `<nav class="toc" aria-label="On this page"><h2>${esc(title || 'On this page')}</h2>${links}</nav>`,
+             top: `<details class="toc-m"><summary>${esc(title || 'On this page')}</summary><div class="tocbody">${links}</div></details>` };
+  }
+  let spy = null;
+  function scrollSpy() {
+    if (spy) { spy.disconnect(); spy = null; }
+    const links = [...document.querySelectorAll('[data-toc]')]; if (!links.length) return;
+    const ids = [...new Set(links.map(a => a.dataset.toc))];
+    const targets = ids.map(id => document.getElementById(id)).filter(Boolean);
+    const vis = new Map();
+    spy = new IntersectionObserver(es => {
+      for (const e of es) vis.set(e.target.id, e.isIntersecting ? e.boundingClientRect.top : null);
+      let cur = null; for (const t of targets) { const r = t.getBoundingClientRect(); if (r.top < 240) cur = t.id; }
+      links.forEach(a => a.classList.toggle('cur', a.dataset.toc === cur));
+    }, { rootMargin: '-120px 0px -60% 0px', threshold: [0, 1] });
+    targets.forEach(t => spy.observe(t));
+  }
+
+  function renderPage(id) {
+    const p = PGBY.get(id);
+    if (!p) { app.innerHTML = `<div class="empty">Page not found. <a href="#essays">Essays and texts</a></div>`; return false; }
+    const group = PG.filter(x => x.section === p.section);
+    const gi = group.indexOf(p), prev = group[gi - 1], next = group[gi + 1];
+    const lead = pageLead(p);
+    const heads = p.blocks.filter(b => b.t === 'h2' || b.t === 'h3');
+    let toc = [], jumpbar = '', find = '';
+    if (p.kind === 'people') {
+      jumpbar = `<nav class="jumpbar" aria-label="Jump to letter">${heads.map(h => `<a href="#page-${p.id}" data-jump="${h.id}" data-toc="${h.id}">${strip(h.h)}</a>`).join('')}</nav>`;
+      find = `<label class="search findbox"><span class="sr">Find a person</span><input id="pfind" type="search" placeholder="Find a person…"></label>`;
+    } else if (p.kind === 'chronology') {
+      jumpbar = `<nav class="jumpbar" aria-label="Jump to decade">${heads.filter(h => h.t === 'h2').map(h => `<a href="#page-${p.id}" data-jump="${h.id}" data-toc="${h.id}">${strip(h.h)}</a>`).join('')}</nav>`;
+      toc = heads.map(h => ({ id: h.id, label: esc(strip(h.h)), level: h.t === 'h2' ? 1 : 2 }));
+    } else if (heads.length >= 2) {
+      toc = heads.map(h => ({ id: h.id, label: esc(strip(h.h)), level: h.t === 'h2' ? 1 : 2 }));
+    }
+    const figName = b => b.label || strip(b.cap).split(/,\s*(?:c\.\s*|in or before\s*|probably\s*)?\d{4}|,\s*The International|\s*\(/)[0].slice(0, 56);
+    const figs = p.blocks.map((b, n) => [b, n]).filter(([b]) => (b.t === 'fig' || b.t === 'figgroup') && b !== lead);
+    const long = wordsOf(p) > 1500;
+    if (p.kind === 'article' && long && !toc.length) toc = [{ id: 'pg-text', label: 'Text', level: 1 }, ...figs.map(([b, n]) => ({ id: 'f-' + n, label: esc(figName(b)), level: 2 }))];
+    if (p.notes.length && (toc.length || long)) toc.push({ id: 'pg-notes', label: `Notes (${p.notes.length})`, level: 1 });
+    const t = tocHTML(toc);
+    const kicker = (SECTION_LABEL[p.section] || '') === p.title ? '' : (SECTION_LABEL[p.section] || '');
+    const firstHead = p.blocks.findIndex(b => b.t === 'h2' || b.t === 'h3');
+    const introIdx = (p.kind === 'people' || p.kind === 'chronology') && firstHead > 0 ? new Set(p.blocks.slice(0, firstHead).map((b, k) => b.t === 'p' ? k : -1).filter(k => k >= 0)) : new Set();
+    const intro = [...introIdx].map(k => `<p id="p-${k}"${/^Originally published/.test(strip(p.blocks[k].h)) ? ' class="small"' : ''}>${p.blocks[k].h}</p>`).join('');
+    const body = p.blocks.map((b, n) => {
+      if (b === lead || introIdx.has(n)) return '';
+      if (b.t === 'p' && /^[A-Z ]{4,30}$/.test(strip(b.h))) return `<h3 id="p-${n}">${esc(strip(b.h).charAt(0) + strip(b.h).slice(1).toLowerCase())}</h3>`;
+      if (b.t === 'p') return `<p id="p-${n}"${/^Originally published/.test(strip(b.h)) ? ' class="small"' : ''}>${b.h}</p>`;
+      if (b.t === 'quote') return `<blockquote id="p-${n}">${b.h}</blockquote>`;
+      if (b.t === 'h2') return `<h2 id="${b.id}">${b.h}</h2>`;
+      if (b.t === 'h3' || b.t === 'h4') return `<h3 id="${b.id}">${b.h}</h3>`;
+      if (b.t === 'ul' || b.t === 'ol') return `<${b.t}>${b.items.map(x => `<li>${x}</li>`).join('')}</${b.t}>`;
+      if (b.t === 'person') { const nP = b.key && PEOPLE[b.key] ? PEOPLE[b.key].length : 0;
+        return `<div class="person" id="${b.id}" data-name="${esc(norm(b.name))}"><p id="p-${n}">${b.h}</p>${nP ? `<div class="pl"><a href="#browse" data-person="${esc(b.key)}">${nP} photograph${nP > 1 ? 's' : ''} in the Key Set →</a></div>` : ''}</div>`; }
+      if (b.t === 'fig' || b.t === 'figgroup') return `<div id="f-${n}">${figHTML(b)}</div>`;
+      return '';
+    }).join('');
+    const groupNav = group.length > 1 ? `<span class="pos">${gi + 1} of ${group.length}</span>` : '';
+    app.innerHTML = `<div class="pg${t.side ? '' : ' nonav'}"><article class="essay ${p.kind === 'chronology' ? 'chrono' : ''}">
+      <div class="onav"><a class="btn" href="#essays">← Essays and texts</a>${groupNav}</div>
+      ${kicker ? `<div class="kicker">${esc(kicker)}</div>` : ''}
+      <h1>${esc(p.title)}</h1>
+      ${p.author ? `<p class="byline">${esc(p.author)}</p>` : '<div style="height:14px"></div>'}
+      ${p.epigraph.length ? `<div class="epigraph">${p.epigraph.map(x => `<p>${x}</p>`).join('')}</div>` : ''}
+      ${lead ? figHTML(lead, true) : ''}
+      ${intro ? `<div class="body">${intro}</div>` : ''}
+      ${t.top}${jumpbar}${find}
+      <div class="body" id="pg-text">${body}</div>
+      ${p.id === p.section && group.length > 1 ? `<section class="sec"><h2>In this section</h2><div class="sectcards">${group.filter(x => x !== p).map(pageCard).join('')}</div></section>` : ''}
+      ${p.notes.length ? `<section class="sec notes" id="pg-notes"><h2>Notes</h2><ol>${p.notes.map((x, k) => `<li id="fn-${p.id}-${k + 1}">${x} <a class="backref" href="#page-${p.id}" data-jump="fnref-${p.id}-${k + 1}" aria-label="Back to text">↩</a></li>`).join('')}</ol></section>` : ''}
+      ${group.length > 1 ? `<nav class="epager" aria-label="Pages in this section">${prev ? `<a id="prev" href="#page-${prev.id}"><small>Previous</small>${esc(prev.short)}</a>` : '<span></span>'}${next ? `<a id="next" class="nx" href="#page-${next.id}"><small>Next</small>${esc(next.short)}</a>` : ''}</nav>` : ''}
+    </article>${t.side}</div>`;
+    document.title = `${p.title} · Alfred Stieglitz Key Set`;
+    const pf = document.getElementById('pfind');
+    if (pf) pf.addEventListener('input', () => {
+      const q = norm(pf.value).trim();
+      app.querySelectorAll('.person').forEach(el => el.classList.toggle('hide', !!q && !el.dataset.name.includes(q) && !norm(el.textContent).includes(q)));
+      app.querySelectorAll('#pg-text h2').forEach(h => { let n = h.nextElementSibling, any = false; while (n && n.tagName !== 'H2') { if (n.classList.contains('person') && !n.classList.contains('hide')) any = true; n = n.nextElementSibling; } h.style.display = any || !q ? '' : 'none'; });
+    });
+    scrollSpy();
+    if (pendingPara != null) {
+      const el = document.getElementById('p-' + pendingPara); pendingPara = null;
+      if (el) { const go = () => el.scrollIntoView({ block: 'center' }); requestAnimationFrame(go); setTimeout(go, 350); setTimeout(go, 900);
+        el.classList.add('para-flash'); setTimeout(() => el.classList.remove('para-flash'), 2200); return true; }
+    }
+    return false;
+  }
   let ESQ = '';
   let pendingPara = null;
   function figHTML(b, lead) {
@@ -369,7 +479,8 @@
       const dims = b.w && b.h ? ` width="${Math.round(b.w * Math.min(1, 1200 / Math.max(b.w, b.h)))}" height="${Math.round(b.h * Math.min(1, 1200 / Math.max(b.w, b.h)))}"` : '';
       return `<figure class="efig${lead ? ' lead' : ''}"><div class="frame"><a href="${link}"${ext}><img ${lead ? '' : 'loading="lazy" '}src="${IIIF(b.img, 1200)}"${dims} alt="${esc(b.alt)}"></a></div><figcaption>${label}${b.cap}</figcaption></figure>`;
     }
-    return `<figure class="efig noimg"><div class="frame">Image not reproduced here: this work is not in the National Gallery of Art’s collection.</div><figcaption>${label}${b.cap}</figcaption></figure>`;
+    const ngaCredit = /National Gallery of Art/.test(strip(b.cap));
+    return `<figure class="efig noimg"><div class="frame">${ngaCredit ? 'Image not reproduced here: no image of this item is available from the National Gallery of Art’s image service.' : 'Image not reproduced here: this work is not in the National Gallery of Art’s collection.'}</div><figcaption>${label}${b.cap}</figcaption></figure>`;
   }
   function renderEssays() {
     const hits = ESQ.trim() ? essayHits(ESQ) : [];
@@ -380,10 +491,15 @@
       <div class="eslist">${ES.map(e => { const f = leadFig(e); const nf = e.blocks.reduce((n, b) => n + (b.label ? (b.label.match(/\d+/g) || []).length : 0), 0);
         return `<a class="escard" href="#essay-${e.id}"><div class="im">${f && f.img ? `<img loading="lazy" src="${IIIF(f.img, 600)}" alt="">` : ''}</div>
         <div class="tx"><b>${esc(e.short)}</b>${e.epigraph[0] ? `<div class="ep">${e.epigraph[0]}</div>` : ''}<div class="mt">About ${Math.max(1, Math.round(wordsOf(e) / 230))} min read · ${nf} figures · ${e.notes.length} notes</div></div></a>`; }).join('')}</div>
-      <label class="search" style="max-width:520px"><span class="sr">Search the essays</span><input id="esq" type="search" placeholder="Search the essays…" value="${esc(ESQ)}"></label>
+      <h2 class="decade">Career Overview <span class="note" style="font-weight:400;font-size:14px">· Mark Levitch</span></h2>
+      <div class="sectcards">${PG.filter(p => p.section === 'career').map(pageCard).join('')}</div>
+      <h2 class="decade">More essays and resources</h2>
+      <div class="sectcards">${['portfolios', 'practices', 'practices-chronology', 'people'].map(id => PGBY.get(id)).filter(Boolean).map(pageCard).join('')}</div>
+      <h2 class="decade">Search</h2>
+      <label class="search" style="max-width:520px"><span class="sr">Search the essays and texts</span><input id="esq" type="search" placeholder="Search all essays and texts…" value="${esc(ESQ)}"></label>
       <div class="hits">${ESQ.trim() ? `<p class="note">${hits.length} passage${hits.length === 1 ? '' : 's'} found</p>` + hits.slice(0, 100).map(h => {
         const t = strip(h.h); const i = Math.max(0, norm(t).indexOf(T[0])); const a = Math.max(0, i - 90), z = Math.min(t.length, i + 160);
-        return `<a class="hit" href="#essay-${h.e.id}" data-para="${h.i}"><small>${esc(h.e.short)}</small>${a ? '…' : ''}${hl(esc(t.slice(a, z)), T)}${z < t.length ? '…' : ''}</a>`; }).join('') : ''}</div>
+        return `<a class="hit" href="${h.href}" data-para="${h.i}"><small>${esc(h.label)}</small>${a ? '…' : ''}${hl(esc(t.slice(a, z)), T)}${z < t.length ? '…' : ''}</a>`; }).join('') : ''}</div>
     </div>`;
     const inp = document.getElementById('esq');
     let tm; inp.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => { ESQ = inp.value; const pos = inp.selectionStart; renderEssays(); const n = document.getElementById('esq'); n.focus(); n.setSelectionRange(pos, pos); }, 200); });
@@ -400,20 +516,24 @@
       if (b.t === 'quote') return `<blockquote id="p-${n}">${b.h}</blockquote>`;
       if (b.t === 'h2' || b.t === 'h3' || b.t === 'h4') return `<h2>${b.h}</h2>`;
       if (b.t === 'ul' || b.t === 'ol') return `<${b.t}>${b.items.map(x => `<li>${x}</li>`).join('')}</${b.t}>`;
-      if (b.t === 'fig' || b.t === 'figgroup') return figHTML(b);
+      if (b.t === 'fig' || b.t === 'figgroup') return `<div id="f-${n}">${figHTML(b)}</div>`;
       return '';
     }).join('');
-    app.innerHTML = `<article class="essay">
+    const efigs = e.blocks.map((b, n) => [b, n]).filter(([b]) => (b.t === 'fig' || b.t === 'figgroup') && b.label);
+    const etoc = tocHTML(wordsOf(e) > 1500 ? [{ id: 'pg-text', label: 'Text', level: 1 }, ...efigs.map(([b, n]) => ({ id: 'f-' + n, label: esc(b.label), level: 2 })), ...(e.notes.length ? [{ id: 'pg-notes', label: `Notes (${e.notes.length})`, level: 1 }] : [])] : []);
+    app.innerHTML = `<div class="pg${etoc.side ? '' : ' nonav'}"><article class="essay">
       <div class="onav"><a class="btn" href="#essays">← Essays</a><span class="pos">Part ${i + 1} of ${ES.length}</span></div>
       <div class="kicker">Alfred Stieglitz Key Set · Essay</div>
       <h1>${esc(e.title)}</h1>
       <p class="byline">${esc(e.author || '')}</p>
       ${e.epigraph.length ? `<div class="epigraph">${e.epigraph.map(x => `<p>${x}</p>`).join('')}</div>` : ''}
       ${lead ? figHTML(lead, true) : ''}
-      <div class="body">${body}</div>
-      ${e.notes.length ? `<section class="sec notes"><h2>Notes</h2><ol>${e.notes.map((t, k) => `<li id="fn-${e.id}-${k + 1}">${t} <a class="backref" href="#essay-${e.id}" data-jump="fnref-${e.id}-${k + 1}" aria-label="Back to text">↩</a></li>`).join('')}</ol></section>` : ''}
+      ${etoc.top}
+      <div class="body" id="pg-text">${body}</div>
+      ${e.notes.length ? `<section class="sec notes" id="pg-notes"><h2>Notes</h2><ol>${e.notes.map((t, k) => `<li id="fn-${e.id}-${k + 1}">${t} <a class="backref" href="#essay-${e.id}" data-jump="fnref-${e.id}-${k + 1}" aria-label="Back to text">↩</a></li>`).join('')}</ol></section>` : ''}
       <nav class="epager" aria-label="Essay parts">${prev ? `<a id="prev" href="#essay-${prev.id}"><small>Previous</small>${esc(prev.title)}</a>` : '<span></span>'}${next ? `<a id="next" class="nx" href="#essay-${next.id}"><small>Next</small>${esc(next.title)}</a>` : ''}</nav>
-    </article>`;
+    </article>${etoc.side}</div>`;
+    setTimeout(scrollSpy, 0);
     document.title = `${e.title} · Alfred Stieglitz Key Set`;
     if (pendingPara != null) {
       const el = document.getElementById('p-' + pendingPara); pendingPara = null;
@@ -462,6 +582,11 @@
       <p class="lead">Sarah Greenough’s essay on the Key Set and Stieglitz’s photographs, in four parts.</p>
       <div class="eslist" style="margin-top:0">${ES.map(e => { const f = leadFig(e); return `<a class="escard" href="#essay-${e.id}"><div class="im">${f && f.img ? `<img loading="lazy" src="${IIIF(f.img, 600)}" alt="">` : ''}</div><div class="tx"><b>${esc(e.short)}</b>${e.epigraph[0] ? `<div class="ep">${e.epigraph[0]}</div>` : ''}</div></a>`; }).join('')}</div>
     </section>` : ''}
+    ${PG.length ? `<section class="sect">
+      <h2>Explore further</h2>
+      <p class="lead">A short illustrated overview of Stieglitz’s career, his photographic processes, his published photographs, and the people he photographed.</p>
+      <div class="eslist" style="margin-top:0">${['career-1886-1894', 'practices', 'portfolios', 'people'].map(id => PGBY.get(id)).filter(Boolean).map(p => pageCard(p).replace(`<b>${esc(p.short)}</b>`, `<b>${esc(p.section === 'career' ? 'Career Overview' : p.short)}</b>`)).join('')}</div>
+    </section>` : ''}
     <section class="sect">
       <h2>Exhibitions, year by year</h2>
       <p class="lead">Number of exhibitions that included Stieglitz’s photographs each year, from his first known show in 1888 to his death in 1946. Select a bar to jump to that year.</p>
@@ -491,6 +616,8 @@
       <h2>Where the content comes from</h2>
       <p>Catalogue text was extracted from the PDF of the 2019 edition and reflects the catalogue as of that date. Exhibition records were transcribed from the exhibition pages on nga.gov as saved in November 2026; the list of exhibitions comes from the index page as captured by the Internet Archive on September 29, 2024. The Gallery may have revised either publication since.</p>
       <p>Images are served by the Gallery’s IIIF image service and matched to entries by accession number using the Gallery’s open data (<a href="https://github.com/NationalGalleryOfArt/opendata" target="_blank" rel="noopener">NationalGalleryOfArt/opendata</a>). In that data set these images are not flagged as open access. Image descriptions used as alternative text come from the same data.</p>
+      <h2>Other essays and resources</h2>
+      <p>The Career Overview (Mark Levitch), “Stieglitz’s Portfolios and Other Published Photographs” and the Chronology of Stieglitz’s Processes and Techniques (Julia Thompson), the introduction to Stieglitz’s Photographic Practices and Processes (Sarah Greenough), People in the Key Set, the Forewords, and the Credits and Acknowledgments were transcribed from the online edition’s pages as captured by the Internet Archive in 2024–2025. The “Person pictured” filter uses the people keywords in the Gallery’s open data.</p>
       <h2>The essays</h2>
       <p>The text of Sarah Greenough’s essay “The Key Set” and its notes were transcribed from the online edition’s essay pages as captured by the Internet Archive in 2024. Figures of works in the National Gallery of Art’s collection are shown from the Gallery’s IIIF image service and link to their Key Set entries or Gallery records; figures of works in other collections are listed by caption only. Key Set numbers mentioned in the text link to the photographs in this edition.</p>
       <h2>How exhibitions and photographs are linked</h2>
@@ -517,18 +644,20 @@
     if (t.dataset.f) { const set = S[t.dataset.f]; t.checked ? set.add(t.value) : set.delete(t.value); update(); }
     else if (t.dataset.yr) { S[t.dataset.yr] = +t.value; if (S.y0 > S.y1) [S.y0, S.y1] = [S.y1, S.y0]; update(); }
     else if ('exsel' in t.dataset) { S.ex = t.value; update(); }
+    else if ('personsel' in t.dataset) { S.person = t.value; update(); }
     else if (t.id === 'sort') { S.sort = t.value; update(); }
   });
   app.addEventListener('click', ev => {
     const t = ev.target.closest('button, .hist div, a, [data-zoom]'); if (!t) return;
     if (t.dataset.jump) {
       ev.preventDefault(); const el = document.getElementById(t.dataset.jump);
-      if (el) { el.scrollIntoView({ block: el.tagName === 'LI' ? 'start' : 'center' }); el.classList.add('para-flash'); setTimeout(() => el.classList.remove('para-flash'), 1600); }
+      if (el) { el.scrollIntoView({ block: (el.tagName === 'LI' || /^H[23]$/.test(el.tagName) || el.id.startsWith('f-') || el.id.startsWith('pg-') || el.classList.contains('person')) ? 'start' : 'center' }); t.closest('details.toc-m')?.removeAttribute('open'); el.classList.add('para-flash'); setTimeout(() => el.classList.remove('para-flash'), 1600); }
       return;
     }
     if (t.dataset.essayq != null) { ESQ = t.dataset.essayq; return; }
     if (t.dataset.para != null) { pendingPara = +t.dataset.para; if (location.hash === t.getAttribute('href')) { ev.preventDefault(); renderEssay(location.hash.slice(7)); } return; }
     if (t.dataset.group) { ev.preventDefault(); resetFilters(); S.g = new Set([t.dataset.group]); update(); return; }
+    if (t.dataset.person) { ev.preventDefault(); resetFilters(); S.person = t.dataset.person; update(); return; }
     if (t.dataset.exfilter) { ev.preventDefault(); resetFilters(); S.ex = t.dataset.exfilter; update(); return; }
     if (t.dataset.sort) { ev.preventDefault(); resetFilters(); S.sort = t.dataset.sort; update(); return; }
     if (t.dataset.kind) { X.kind = t.dataset.kind; renderExhibitions(); return; }
@@ -541,6 +670,7 @@
       if (x === 'q') { S.q = ''; qInput.value = ''; }
       else if (x === 'y') { S.y0 = YMIN; S.y1 = YMAX; }
       else if (x === 'ex') { S.ex = ''; }
+      else if (x === 'person') { S.person = ''; }
       else if (x === 'all') resetFilters();
       else S[x].delete(v);
       update();
@@ -553,7 +683,7 @@
     const typing = /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
     if (ev.key === '/' && !typing) { ev.preventDefault(); qInput.focus(); return; }
     if (document.querySelector('.lb')) { if (ev.key === 'Escape') closeLightbox(); return; }
-    if (typing || !/^#(ks|ex|essay)-/.test(location.hash)) return;
+    if (typing || !/^#(ks|ex|essay|page)-/.test(location.hash)) return;
     if (ev.key === 'ArrowLeft') { const a = document.getElementById('prev'); if (a) location.hash = a.getAttribute('href'); }
     if (ev.key === 'ArrowRight') { const a = document.getElementById('next'); if (a) location.hash = a.getAttribute('href'); }
   });
@@ -564,15 +694,29 @@
     let m, sect = 'home';
     if ((m = h.match(/^ks-(\d+)$/))) { sect = 'browse'; route.current = 'ks'; renderObject(+m[1]); window.scrollTo(0, 0); }
     else if ((m = h.match(/^ex-(.+)$/))) { sect = 'exhibitions'; route.current = 'ex'; renderExhibition(decodeURIComponent(m[1])); window.scrollTo(0, 0); }
+    else if ((m = h.match(/^page-(.+)$/))) { const pg = PGBY.get(m[1]); sect = pg ? ({ career: 'essays', essays: 'essays', practices: 'practices', people: 'people', about: 'about' }[pg.section]) : 'essays'; route.current = 'page'; if (!renderPage(m[1])) window.scrollTo(0, 0); }
     else if ((m = h.match(/^essay-(.+)$/))) { sect = 'essays'; route.current = 'essay'; if (!renderEssay(m[1])) window.scrollTo(0, 0); }
     else if (h === 'essays') { sect = 'essays'; route.current = 'essays'; renderEssays(); window.scrollTo(0, 0); }
     else if ((m = h.match(/^exhibitions(?:-(\d{4}))?$/))) { sect = 'exhibitions'; route.current = 'exhibitions'; window.scrollTo(0, 0); renderExhibitions(m[1] ? +m[1] : null); }
     else if (h === 'browse') { sect = 'browse'; route.current = 'browse'; renderBrowse(true); }
-    else if (h === 'biography') { sect = 'biography'; route.current = 'biography'; renderBio(); window.scrollTo(0, 0); }
+    else if (h === 'biography') { sect = 'essays'; route.current = 'biography'; renderBio(); window.scrollTo(0, 0); }
     else if (h === 'about') { sect = 'about'; route.current = 'about'; renderAbout(); window.scrollTo(0, 0); }
     else { route.current = 'home'; renderHome(); window.scrollTo(0, 0); }
-    document.querySelectorAll('nav.main a').forEach(a => a.classList.toggle('on', a.dataset.nav === sect));
+    document.querySelectorAll('nav.main > a, nav.main > details').forEach(a => a.classList.toggle('on', a.dataset.nav === sect));
+    document.querySelectorAll('nav.main details[open]').forEach(d => d.removeAttribute('open'));
   }
+  const dds = [...document.querySelectorAll('nav.main details.dd')];
+  dds.forEach(d => d.addEventListener('toggle', () => {
+    if (!d.open) return;
+    dds.forEach(o => { if (o !== d) o.removeAttribute('open'); });
+    const pnl = d.querySelector('.panel'); pnl.style.transform = '';
+    if (getComputedStyle(pnl).position !== 'absolute') return;
+    const r = pnl.getBoundingClientRect(), pad = 8;
+    const shift = r.left < pad ? pad - r.left : (r.right > innerWidth - pad ? innerWidth - pad - r.right : 0);
+    if (shift) pnl.style.transform = `translateX(${Math.round(shift)}px)`;
+  }));
+  document.addEventListener('click', ev => { if (!ev.target.closest('nav.main details.dd')) dds.forEach(d => d.removeAttribute('open')); if (ev.target.closest('.dd .panel a')) dds.forEach(d => d.removeAttribute('open')); });
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape') dds.forEach(d => d.removeAttribute('open')); });
   window.addEventListener('hashchange', route);
   route();
 })();

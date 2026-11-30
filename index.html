@@ -18,10 +18,28 @@
   </label>
   <nav class="main" aria-label="Main">
     <a href="#browse" data-nav="browse">Photographs</a>
-    <a href="#essays" data-nav="essays">Essays</a>
+    <details class="dd" data-nav="essays"><summary>Essays</summary>
+      <div class="panel">
+        <div class="pgroup"><b>The Key Set</b><span class="pby">Sarah Greenough</span>
+          <a href="#essays">All parts</a><a href="#essay-intro">Introduction</a><a href="#essay-1884-1901">1884–1901</a><a href="#essay-1902-1917">1902–1917</a><a href="#essay-1918-1937">1918–1937</a></div>
+        <div class="pgroup"><b>Career Overview</b><span class="pby">Mark Levitch</span>
+          <a href="#page-career-1886-1894">Early Europe, 1886–1894</a><a href="#page-career-1890-1904">Early New York, 1890–1904</a><a href="#page-career-1905-1917">The 291 Years, 1905–1917</a><a href="#page-career-1918-1920">Georgia O’Keeffe, 1918–1920</a><a href="#page-career-1920s">The 1920s</a><a href="#page-career-1930s">The 1930s</a></div>
+        <div class="pgroup"><b>More</b>
+          <a href="#page-portfolios">Portfolios and Other Published Photographs</a><a href="#biography">Biography of Alfred Stieglitz</a></div>
+      </div>
+    </details>
+    <details class="dd" data-nav="practices"><summary>Practices</summary>
+      <div class="panel narrow">
+        <a href="#page-practices">Practices and Processes</a><a href="#page-practices-introduction">Introduction</a><a href="#page-practices-chronology">Chronology of Processes and Techniques</a>
+      </div>
+    </details>
     <a href="#exhibitions" data-nav="exhibitions">Exhibitions</a>
-    <a href="#biography" data-nav="biography">Biography</a>
-    <a href="#about" data-nav="about">About</a>
+    <a href="#page-people" data-nav="people">People</a>
+    <details class="dd" data-nav="about"><summary>About</summary>
+      <div class="panel narrow right">
+        <a href="#page-forewords">Forewords</a><a href="#page-credits">Credits and Acknowledgments</a><a href="#about">About this edition</a>
+      </div>
+    </details>
   </nav>
 </div></header>
 <main id="app" tabindex="-1"><p class="loading">Loading…</p></main>
@@ -31,6 +49,7 @@
 <script src="data/keyset.js"></script>
 <script src="data/exhibitions.js"></script>
 <script src="data/essays.js"></script>
+<script src="data/pages.js"></script>
 <script src="assets/app.js"></script>
 </body>
 </html>
