@@ -115,6 +115,7 @@ aside.filters{position:sticky;top:calc(var(--hdr,64px) + 20px);max-height:calc(1
 .list .sub{color:var(--muted);font-size:13px}
 .list .snip{font-size:13px;margin-top:4px}
 .more{display:block;margin:28px auto 0}
+[hidden]{display:none !important}
 .empty{padding:60px 0;text-align:center;color:var(--muted)}
 
 /* object */

@@ -190,8 +190,9 @@
     box.innerHTML = CURRENT.slice(0, S.shown).map(o => S.view === 'grid' ? cardHTML(o) : rowHTML(o)).join('');
     document.getElementById('empty').hidden = !!CURRENT.length;
     const more = document.getElementById('more');
-    more.hidden = CURRENT.length <= S.shown;
-    more.textContent = `Show more (${fmt(CURRENT.length - S.shown)} remaining)`;
+    const left = Math.max(0, CURRENT.length - S.shown);
+    more.hidden = left === 0;
+    more.textContent = `Show more (${fmt(left)} remaining)`;
   }
   function renderBrowse(keepScroll) {
     CURRENT = results();
