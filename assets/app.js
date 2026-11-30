@@ -3,6 +3,19 @@
  * Routes (location.hash): #home, #browse, #ks-<n>, #exhibitions, #exhibitions-<year>, #ex-<id>, #biography, #about
  */
 (function () {
+  // Keep scroll offsets and sticky elements clear of the sticky header, whose height varies with screen width
+  (function trackHeader() {
+    const hdr = document.querySelector('header.top'); if (!hdr) return;
+    const root = document.documentElement;
+    const set = () => {
+      root.style.setProperty('--hdr', Math.round(hdr.getBoundingClientRect().height) + 'px');
+      const jb = document.querySelector('.jumpbar');   // sticky letter/decade bar on People and Chronology
+      root.style.setProperty('--jb', (jb ? Math.round(jb.getBoundingClientRect().height) : 0) + 'px');
+    };
+    set(); addEventListener('resize', set); addEventListener('hashchange', () => requestAnimationFrame(set));
+    if (window.ResizeObserver) new ResizeObserver(set).observe(hdr);
+    window.__setOffsets = set;
+  })();
   'use strict';
   const KS = window.KEYSET, EXD = window.EXHIBITIONS;
   const ITEMS = KS.items;
@@ -409,9 +422,10 @@
     const vis = new Map();
     spy = new IntersectionObserver(es => {
       for (const e of es) vis.set(e.target.id, e.isIntersecting ? e.boundingClientRect.top : null);
-      let cur = null; for (const t of targets) { const r = t.getBoundingClientRect(); if (r.top < 240) cur = t.id; }
+      const cs = getComputedStyle(document.documentElement), line = (parseFloat(cs.getPropertyValue('--hdr')) || 64) + (parseFloat(cs.getPropertyValue('--jb')) || 0) + 60;
+      let cur = null; for (const t of targets) { const r = t.getBoundingClientRect(); if (r.top < line) cur = t.id; }
       links.forEach(a => a.classList.toggle('cur', a.dataset.toc === cur));
-    }, { rootMargin: '-120px 0px -60% 0px', threshold: [0, 1] });
+    }, { rootMargin: '0px 0px -40% 0px', threshold: [0, 1] });
     targets.forEach(t => spy.observe(t));
   }
 
@@ -491,6 +505,7 @@
       ${group.length > 1 ? `<nav class="epager" aria-label="Pages in this section">${prev ? `<a id="prev" href="#page-${prev.id}"><small>Previous</small>${esc(prev.short)}</a>` : '<span></span>'}${next ? `<a id="next" class="nx" href="#page-${next.id}"><small>Next</small>${esc(next.short)}</a>` : ''}</nav>` : ''}
     </article>${t.side}</div>`;
     document.title = `${p.title} · Alfred Stieglitz Key Set`;
+    if (window.__setOffsets) window.__setOffsets();
     const pf = document.getElementById('pfind');
     if (pf) pf.addEventListener('input', () => {
       const q = norm(pf.value).trim();
