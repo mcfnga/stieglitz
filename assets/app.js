@@ -620,7 +620,9 @@
     const exYears = {}; for (const e of EXS) exYears[e.year] = (exYears[e.year] || 0) + 1;
     const y0 = EXS[0].year, y1 = 1946; const maxY = Math.max(...Object.values(exYears));
     let bars = ''; for (let y = y0; y <= y1; y++) { const n = exYears[y] || 0; bars += n ? `<a href="#exhibitions-${y}" style="height:${Math.max(4, n / maxY * 100)}%" title="${y}: ${n} exhibition${n > 1 ? 's' : ''}" aria-label="${y}: ${n} exhibitions"></a>` : `<a aria-hidden="true" tabindex="-1" style="height:2px;pointer-events:none"></a>`; }
-    const groupTiles = GROUPS.map(g => { const list = ITEMS.filter(o => o.g.includes(g)); const pick = list[Math.floor(list.length / 3)]; return [g, list.length, pick]; });
+    // Chosen card images for subject tiles (Key Set numbers); other subjects use a photograph a third of the way through the list
+    const SUBJECT_IMAGES = { "Georgia O'Keeffe": 458 };   // Georgia O'Keeffe at 291, 1917
+    const groupTiles = GROUPS.map(g => { const list = ITEMS.filter(o => o.g.includes(g)); const pick = (SUBJECT_IMAGES[g] && BY.get(SUBJECT_IMAGES[g])) || list[Math.floor(list.length / 3)]; return [g, list.length, pick]; });
     const most = [...ITEMS].sort((a, b) => b._ex.length - a._ex.length || a.ks - b.ks).slice(0, 6);
     const works = EXS.reduce((n, e) => n + e.works.length, 0);
     const hf = feat[Math.floor(Math.random() * feat.length)];
