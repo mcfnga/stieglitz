@@ -13,6 +13,9 @@
   const PG = window.PAGES || [];
   const PGBY = new Map(PG.map(p => [p.id, p]));
   const PEOPLE = window.PEOPLE || {};
+  const AUTH_PAGE = PG.find(p => p.id === 'authors');
+  const AUTHORS = AUTH_PAGE ? AUTH_PAGE.blocks.filter(b => b.t === 'h2').map(b => ({ name: b.author, id: b.id })) : [];
+  const authorLinks = str => { let h = esc(str || ''); for (const a of AUTHORS) h = h.replace(new RegExp(a.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'), `<a href="#page-authors--${a.id}">${esc(a.name)}</a>`); return h; };
   const ESBY = new Map(ES.map(e => [e.id, e]));
   const app = document.getElementById('app');
   const qInput = document.getElementById('q');
@@ -303,7 +306,7 @@
     app.innerHTML = `
     <div class="exlist">
       <h1 class="count" style="font-size:28px;margin:4px 0 6px">Alfred Stieglitz Lifetime Exhibitions</h1>
-      <p class="note" style="font-size:15px;margin:0 0 14px">${esc(EXD.collection.compiler)} · ${fmt(EXS.length)} exhibitions, ${EXS[0].year}–${EXS[EXS.length - 1].year} · <a href="#about">About this history</a></p>
+      <p class="note" style="font-size:15px;margin:0 0 14px"> ${authorLinks(EXD.collection.compiler)} · ${fmt(EXS.length)} exhibitions, ${EXS[0].year}–${EXS[EXS.length - 1].year} · <a href="#about">About this history</a></p>
       <div class="rhead">
         <label class="search" style="flex:0 1 420px"><span class="sr">Search exhibitions</span><input id="xq" type="search" placeholder="Search exhibitions, venues, works, reviews…" value="${esc(X.q)}"></label>
         <div class="seg" role="group" aria-label="Show">${EX_KINDS.map(([k, l]) => `<button data-kind="${k}" class="${X.kind === k ? 'on' : ''}">${l}</button>`).join('')}</div>
@@ -396,7 +399,23 @@
     targets.forEach(t => spy.observe(t));
   }
 
-  function renderPage(id) {
+  function withAuthorWorks(html) {
+    // put each author's "In this edition" list after their biography (before the next author heading)
+    const parts = html.split(/(?=<h2 id=")/);
+    return parts.map(part => {
+      const m = part.match(/^<h2 id="([^"]+)">/); if (!m) return part;
+      const a = AUTHORS.find(x => x.id === m[1]); const works = a ? authoredBy(a.name) : [];
+      return part + (works.length ? `<div class="aw"><p class="note" style="margin:8px 0 0">In this edition:</p><ul class="authorworks">${works.map(w => `<li><a href="${w[0]}">${esc(w[1])}</a></li>`).join('')}</ul></div>` : '');
+    }).join('');
+  }
+  function authoredBy(name) {
+    const out = [];
+    for (const e of ES) if ((e.author || '').includes(name)) out.push(['#essay-' + e.id, e.title]);
+    for (const p of PG) if ((p.author || '').includes(name)) out.push(['#page-' + p.id, p.section === 'career' ? 'Stieglitz Career Overview: ' + p.short : p.section === 'practices' && p.id !== 'practices' ? 'Practices and Processes: ' + p.short : p.title]);
+    if ((EXD.collection.compiler || '').includes(name)) out.push(['#exhibitions', 'Alfred Stieglitz Lifetime Exhibitions']);
+    return out;
+  }
+  function renderPage(id, anchor) {
     const p = PGBY.get(id);
     if (!p) { app.innerHTML = `<div class="empty">Page not found. <a href="#essays">Essays and texts</a></div>`; return false; }
     const group = PG.filter(x => x.section === p.section);
@@ -426,8 +445,10 @@
     const body = p.blocks.map((b, n) => {
       if (b === lead || introIdx.has(n)) return '';
       if (b.t === 'p' && /^[A-Z ]{4,30}$/.test(strip(b.h))) return `<h3 id="p-${n}">${esc(strip(b.h).charAt(0) + strip(b.h).slice(1).toLowerCase())}</h3>`;
+      if (b.t === 'p' && AUTHORS.length && strip(b.h).split(/,\s*(?:and\s+)?|\s+and\s+/).every(n => AUTHORS.some(a => a.name === n.trim()))) return `<p id="p-${n}">${authorLinks(strip(b.h))}</p>`;
       if (b.t === 'p') return `<p id="p-${n}"${/^Originally published/.test(strip(b.h)) ? ' class="small"' : ''}>${b.h}</p>`;
       if (b.t === 'quote') return `<blockquote id="p-${n}">${b.h}</blockquote>`;
+      if (b.t === 'h2' && p.kind === 'authors') return `<h2 id="${b.id}">${b.h}</h2>`;
       if (b.t === 'h2') return `<h2 id="${b.id}">${b.h}</h2>`;
       if (b.t === 'h3' || b.t === 'h4') return `<h3 id="${b.id}">${b.h}</h3>`;
       if (b.t === 'ul' || b.t === 'ol') return `<${b.t}>${b.items.map(x => `<li>${x}</li>`).join('')}</${b.t}>`;
@@ -436,17 +457,19 @@
       if (b.t === 'fig' || b.t === 'figgroup') return `<div id="f-${n}">${figHTML(b)}</div>`;
       return '';
     }).join('');
+    const body2 = p.kind === 'authors' ? withAuthorWorks(body) : body;
     const groupNav = group.length > 1 ? `<span class="pos">${gi + 1} of ${group.length}</span>` : '';
     app.innerHTML = `<div class="pg${t.side ? '' : ' nonav'}"><article class="essay ${p.kind === 'chronology' ? 'chrono' : ''}">
       <div class="onav"><a class="btn" href="#essays">← Essays and texts</a>${groupNav}</div>
       ${kicker ? `<div class="kicker">${esc(kicker)}</div>` : ''}
       <h1>${esc(p.title)}</h1>
-      ${p.author ? `<p class="byline">${esc(p.author)}</p>` : '<div style="height:14px"></div>'}
+      ${p.author ? `<p class="byline">${authorLinks(p.author)}</p>` : '<div style="height:14px"></div>'}
       ${p.epigraph.length ? `<div class="epigraph">${p.epigraph.map(x => `<p>${x}</p>`).join('')}</div>` : ''}
       ${lead ? figHTML(lead, true) : ''}
       ${intro ? `<div class="body">${intro}</div>` : ''}
+      ${p.kind === 'authors' ? '<p class="note">Biographies as published in the 2019 online edition; positions may have changed since.</p>' : ''}
       ${t.top}${jumpbar}${find}
-      <div class="body" id="pg-text">${body}</div>
+      <div class="body" id="pg-text">${body2}</div>
       ${p.id === p.section && group.length > 1 ? `<section class="sec"><h2>In this section</h2><div class="sectcards">${group.filter(x => x !== p).map(pageCard).join('')}</div></section>` : ''}
       ${p.notes.length ? `<section class="sec notes" id="pg-notes"><h2>Notes</h2><ol>${p.notes.map((x, k) => `<li id="fn-${p.id}-${k + 1}">${x} <a class="backref" href="#page-${p.id}" data-jump="fnref-${p.id}-${k + 1}" aria-label="Back to text">↩</a></li>`).join('')}</ol></section>` : ''}
       ${group.length > 1 ? `<nav class="epager" aria-label="Pages in this section">${prev ? `<a id="prev" href="#page-${prev.id}"><small>Previous</small>${esc(prev.short)}</a>` : '<span></span>'}${next ? `<a id="next" class="nx" href="#page-${next.id}"><small>Next</small>${esc(next.short)}</a>` : ''}</nav>` : ''}
@@ -459,6 +482,10 @@
       app.querySelectorAll('#pg-text h2').forEach(h => { let n = h.nextElementSibling, any = false; while (n && n.tagName !== 'H2') { if (n.classList.contains('person') && !n.classList.contains('hide')) any = true; n = n.nextElementSibling; } h.style.display = any || !q ? '' : 'none'; });
     });
     scrollSpy();
+    if (anchor) {
+      const el = document.getElementById(anchor);
+      if (el) { const go = () => el.scrollIntoView({ block: 'start' }); requestAnimationFrame(go); setTimeout(go, 300); el.classList.add('para-flash'); setTimeout(() => el.classList.remove('para-flash'), 2000); return true; }
+    }
     if (pendingPara != null) {
       const el = document.getElementById('p-' + pendingPara); pendingPara = null;
       if (el) { const go = () => el.scrollIntoView({ block: 'center' }); requestAnimationFrame(go); setTimeout(go, 350); setTimeout(go, 900);
@@ -472,6 +499,9 @@
     const label = b.label ? `<b>${esc(b.label)}</b>` : '';
     if (b.t === 'figgroup' && b.items && b.items.length) {
       return `<figure class="efig group"><div class="frame">${b.items.map(it => `<a href="#ks-${it.ks}"><img loading="lazy" src="${IIIF(it.img, 500)}" alt="${esc(it.alt)}"></a>`).join('')}</div><figcaption>${label}${b.cap}</figcaption></figure>`;
+    }
+    if (b.local) {
+      return `<figure class="efig"><div class="frame"><img loading="lazy" class="tech" src="${esc(b.local)}" alt="${esc(strip(b.cap)).slice(0, 200)}"></div><figcaption>${label}${b.cap}</figcaption></figure>`;
     }
     if (b.img) {
       const link = b.ks ? `#ks-${b.ks}` : `https://nga.gov/accession/${encodeURIComponent(b.acc)}`;
@@ -487,14 +517,14 @@
     const T = norm(ESQ).split(/\s+/).filter(Boolean);
     app.innerHTML = `<div class="exlist">
       <h1 class="count" style="font-size:28px;margin:4px 0 6px">The Key Set</h1>
-      <p class="note" style="font-size:15px;margin:0 0 4px">An essay in four parts by ${esc(ES[0] ? ES[0].author : '')}, from the NGA Online Edition (2019).</p>
+      <p class="note" style="font-size:15px;margin:0 0 4px">An essay in four parts by ${authorLinks(ES[0] ? ES[0].author : '')}, from the NGA Online Edition (2019).</p>
       <div class="eslist">${ES.map(e => { const f = leadFig(e); const nf = e.blocks.reduce((n, b) => n + (b.label ? (b.label.match(/\d+/g) || []).length : 0), 0);
         return `<a class="escard" href="#essay-${e.id}"><div class="im">${f && f.img ? `<img loading="lazy" src="${IIIF(f.img, 600)}" alt="">` : ''}</div>
         <div class="tx"><b>${esc(e.short)}</b>${e.epigraph[0] ? `<div class="ep">${e.epigraph[0]}</div>` : ''}<div class="mt">About ${Math.max(1, Math.round(wordsOf(e) / 230))} min read · ${nf} figures · ${e.notes.length} notes</div></div></a>`; }).join('')}</div>
-      <h2 class="decade">Career Overview <span class="note" style="font-weight:400;font-size:14px">· Mark Levitch</span></h2>
+      <h2 class="decade">Career Overview <span class="note" style="font-weight:400;font-size:14px">· ${authorLinks('Mark Levitch')}</span></h2>
       <div class="sectcards">${PG.filter(p => p.section === 'career').map(pageCard).join('')}</div>
       <h2 class="decade">More essays and resources</h2>
-      <div class="sectcards">${['portfolios', 'practices', 'practices-chronology', 'people'].map(id => PGBY.get(id)).filter(Boolean).map(pageCard).join('')}</div>
+      <div class="sectcards">${['portfolios', 'practices', 'practices-chronology', 'people', 'notes-to-the-reader', 'authors'].map(id => PGBY.get(id)).filter(Boolean).map(pageCard).join('')}</div>
       <h2 class="decade">Search</h2>
       <label class="search" style="max-width:520px"><span class="sr">Search the essays and texts</span><input id="esq" type="search" placeholder="Search all essays and texts…" value="${esc(ESQ)}"></label>
       <div class="hits">${ESQ.trim() ? `<p class="note">${hits.length} passage${hits.length === 1 ? '' : 's'} found</p>` + hits.slice(0, 100).map(h => {
@@ -525,7 +555,7 @@
       <div class="onav"><a class="btn" href="#essays">← Essays</a><span class="pos">Part ${i + 1} of ${ES.length}</span></div>
       <div class="kicker">Alfred Stieglitz Key Set · Essay</div>
       <h1>${esc(e.title)}</h1>
-      <p class="byline">${esc(e.author || '')}</p>
+      <p class="byline">${authorLinks(e.author)}</p>
       ${e.epigraph.length ? `<div class="epigraph">${e.epigraph.map(x => `<p>${x}</p>`).join('')}</div>` : ''}
       ${lead ? figHTML(lead, true) : ''}
       ${etoc.top}
@@ -617,7 +647,7 @@
       <p>Catalogue text was extracted from the PDF of the 2019 edition and reflects the catalogue as of that date. Exhibition records were transcribed from the exhibition pages on nga.gov as saved in November 2026; the list of exhibitions comes from the index page as captured by the Internet Archive on September 29, 2024. The Gallery may have revised either publication since.</p>
       <p>Images are served by the Gallery’s IIIF image service and matched to entries by accession number using the Gallery’s open data (<a href="https://github.com/NationalGalleryOfArt/opendata" target="_blank" rel="noopener">NationalGalleryOfArt/opendata</a>). In that data set these images are not flagged as open access. Image descriptions used as alternative text come from the same data.</p>
       <h2>Other essays and resources</h2>
-      <p>The Career Overview (Mark Levitch), “Stieglitz’s Portfolios and Other Published Photographs” and the Chronology of Stieglitz’s Processes and Techniques (Julia Thompson), the introduction to Stieglitz’s Photographic Practices and Processes (Sarah Greenough), People in the Key Set, the Forewords, and the Credits and Acknowledgments were transcribed from the online edition’s pages as captured by the Internet Archive in 2024–2025. The “Person pictured” filter uses the people keywords in the Gallery’s open data.</p>
+      <p>The Career Overview (Mark Levitch), “Stieglitz’s Portfolios and Other Published Photographs” and the Chronology of Stieglitz’s Processes and Techniques (Julia Thompson), the Practices and Processes section (introduction and seven process pages by Sarah Greenough, Constance McCabe, Joan M. Walker, Sarah S. Wagner, and Courtney Helion), People in the Key Set, the Forewords, Notes to the Reader, the Credits and Acknowledgments, and the author biographies were transcribed from the online edition’s pages as captured by the Internet Archive in 2024–2025. The “Person pictured” filter uses the people keywords in the Gallery’s open data. Technical images on the process pages (details and spectra) are the Gallery’s own and are reproduced from the saved pages.</p>
       <h2>The essays</h2>
       <p>The text of Sarah Greenough’s essay “The Key Set” and its notes were transcribed from the online edition’s essay pages as captured by the Internet Archive in 2024. Figures of works in the National Gallery of Art’s collection are shown from the Gallery’s IIIF image service and link to their Key Set entries or Gallery records; figures of works in other collections are listed by caption only. Key Set numbers mentioned in the text link to the photographs in this edition.</p>
       <h2>How exhibitions and photographs are linked</h2>
@@ -657,6 +687,8 @@
     if (t.dataset.essayq != null) { ESQ = t.dataset.essayq; return; }
     if (t.dataset.para != null) { pendingPara = +t.dataset.para; if (location.hash === t.getAttribute('href')) { ev.preventDefault(); renderEssay(location.hash.slice(7)); } return; }
     if (t.dataset.group) { ev.preventDefault(); resetFilters(); S.g = new Set([t.dataset.group]); update(); return; }
+    if (t.dataset.medium) { ev.preventDefault(); resetFilters(); S.m = new Set([t.dataset.medium]); update(); return; }
+    if (t.dataset.q) { ev.preventDefault(); resetFilters(); S.q = t.dataset.q; qInput.value = S.q; update(); return; }
     if (t.dataset.person) { ev.preventDefault(); resetFilters(); S.person = t.dataset.person; update(); return; }
     if (t.dataset.exfilter) { ev.preventDefault(); resetFilters(); S.ex = t.dataset.exfilter; update(); return; }
     if (t.dataset.sort) { ev.preventDefault(); resetFilters(); S.sort = t.dataset.sort; update(); return; }
@@ -694,7 +726,7 @@
     let m, sect = 'home';
     if ((m = h.match(/^ks-(\d+)$/))) { sect = 'browse'; route.current = 'ks'; renderObject(+m[1]); window.scrollTo(0, 0); }
     else if ((m = h.match(/^ex-(.+)$/))) { sect = 'exhibitions'; route.current = 'ex'; renderExhibition(decodeURIComponent(m[1])); window.scrollTo(0, 0); }
-    else if ((m = h.match(/^page-(.+)$/))) { const pg = PGBY.get(m[1]); sect = pg ? ({ career: 'essays', essays: 'essays', practices: 'practices', people: 'people', about: 'about' }[pg.section]) : 'essays'; route.current = 'page'; if (!renderPage(m[1])) window.scrollTo(0, 0); }
+    else if ((m = h.match(/^page-(.+?)(?:--(.+))?$/))) { const pg = PGBY.get(m[1]); sect = pg ? ({ career: 'essays', essays: 'essays', practices: 'practices', people: 'people', about: 'about' }[pg.section]) : 'essays'; route.current = 'page'; if (!renderPage(m[1], m[2])) window.scrollTo(0, 0); }
     else if ((m = h.match(/^essay-(.+)$/))) { sect = 'essays'; route.current = 'essay'; if (!renderEssay(m[1])) window.scrollTo(0, 0); }
     else if (h === 'essays') { sect = 'essays'; route.current = 'essays'; renderEssays(); window.scrollTo(0, 0); }
     else if ((m = h.match(/^exhibitions(?:-(\d{4}))?$/))) { sect = 'exhibitions'; route.current = 'exhibitions'; window.scrollTo(0, 0); renderExhibitions(m[1] ? +m[1] : null); }

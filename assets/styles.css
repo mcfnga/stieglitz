@@ -311,3 +311,8 @@ nav.main a,.dd summary{padding:8px 12px;border-radius:6px;color:var(--muted);cur
  .toc{display:none}
  .toc-m{display:block}
 }
+
+.dd .panel.two{grid-template-columns:repeat(2,minmax(220px,1fr))}
+.authorworks{margin:4px 0 0;padding-left:18px;font-size:15px}
+.authorworks li{margin-bottom:4px}
+.efig .frame img.tech{box-shadow:none}

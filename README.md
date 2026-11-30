@@ -13,7 +13,9 @@ This is an independent edition and is not published by the National Gallery of A
 
 - **Homepage:** featured photographs, browsing by subject, an exhibitions-per-year timeline, and the most-exhibited prints
 - **Photographs:** full-text search, plus filters for subject, date made, medium, lifetime exhibition and what an entry includes; grid and list views
-- **Menu:** Photographs · Essays ▾ · Practices ▾ · Exhibitions · People · About ▾
+- **Menu:** Photographs · Essays ▾ · Practices ▾ · Exhibitions · People · About ▾ (Forewords, Notes to the Reader, Credits and Acknowledgments, Authors, About this edition)
+- **Practices and Processes:** introduction, chronology, and pages on Autochromes, Carbon Prints, Gelatin Silver Prints, Lantern Slides, Palladium Prints, Platinum Prints, and Silver-Platinum Prints; each “View all” link opens the photograph browser filtered by that process
+- **Authors:** biographies of the eight authors, each with a list of their contributions; every byline links to its author’s section
 - **Career Overview** (Mark Levitch, six periods), **Portfolios and Other Published Photographs** (Julia Thompson), **Practices and Processes** with its introduction (Sarah Greenough) and the **Chronology of Stieglitz’s Processes and Techniques** (Julia Thompson), **People in the Key Set**, **Forewords**, and **Credits and Acknowledgments**
 - **In-page navigation** on longer pages: a sticky “On this page” panel with section tracking, an A–Z bar and name finder on People, and decade and year navigation on the Chronology
 - **Person filter:** each of the 103 people links to the Key Set photographs they appear in, using the people keywords in NGA’s open data; photograph pages list the people pictured
@@ -33,6 +35,7 @@ assets/app.js              the application (no build step, no dependencies)
 data/keyset.js             Key Set catalogue data (window.KEYSET)
 data/exhibitions.js        exhibition data (window.EXHIBITIONS)
 data/essays.js             essay text, figures and notes (window.ESSAYS)
+assets/figures/            NGA technical images used on the process pages
 data/pages.js              other essays and pages (window.PAGES) and people → photographs (window.PEOPLE)
 data/source/               full exhibition data set (JSON) and its JSON Schema
 .nojekyll                  tells GitHub Pages to serve files as-is
@@ -58,7 +61,7 @@ Open `index.html` in a browser. Or serve the folder with `python3 -m http.server
 - **Links between exhibitions and Key Set prints:** rebuilt from the “Lifetime exhibitions” lines in the Key Set entries, because the current nga.gov exhibition pages no longer list the prints.
   - Lines are matched by year and city. Where several exhibitions share a year and city, they are matched by catalogue number.
   - 1,000 of 1,002 lines are linked. 45 of those links rest on stated rules (for example, “R.P.S.” is taken to mean the Royal Photographic Society’s annual exhibition). Each rule is recorded in `data/source/stieglitz-lifetime-exhibitions.json`.
-- **Other pages:** transcribed from the online edition’s pages as captured by the Internet Archive in 2024–2025. The Practices and Processes section’s pages on individual processes (Autochromes, Carbon Prints, and so on) and “Notes to the Reader” are not yet included.
+- **Other pages:** transcribed from the online edition’s pages as captured by the Internet Archive in 2024–2025. Four process pages listed on NGA’s Practices and Processes menu are not yet included: Gum Bichromate Prints, Mounting, Photogravures, and Treated by Steichen. Technical images on the process pages (details and spectra) are NGA’s own and are stored in `assets/figures/`. Author biographies are as published in 2019.
 - **Essays:** transcribed from the essay pages of the online edition as captured by the Internet Archive in 2024. Figures of works in NGA’s collection are shown from its image service. Figures of works held elsewhere are listed by caption only; their images are not included.
 - **Images:** served by the NGA IIIF image service and matched by accession number using [NGA open data](https://github.com/NationalGalleryOfArt/opendata). In that data set these images are **not** flagged as open access, so check NGA’s terms before any public or commercial use.
 - **Subject groups:** a browsing aid added for this edition, assigned from titles and NGA open-data keywords. They are not part of the publication.
