@@ -376,7 +376,7 @@
   // card images chosen for specific pages (Key Set number, or an external image URL)
   const CARD_IMAGES = {
     'practices-lantern-slides': { ks: 264 },
-    'authors': { url: 'https://www.nga.gov/sites/default/files/contextual/styles/15x16__focal_point_scale_and_crop__md-lg/public/2025-05/nga-026_133940_010__jpg/5401881.jpg?itok=eD0GLIcO&h=9048c5eb' },
+    // 'authors': { local: 'assets/figures/authors-card.jpg' },  // add once the image file is in the repo
     'people': { ks: 1018 },
     'portfolios': { ks: 1355 },
     'practices-chronology': { ks: 322 },
@@ -385,7 +385,7 @@
   const cardImg = p => {
     const c = CARD_IMAGES[p.id];
     if (c && c.ks && BY.get(c.ks) && BY.get(c.ks).img) return IIIF(BY.get(c.ks).img, 600);
-    if (c && c.url) return c.url;
+    if (c && c.local) return c.local;
     const f = pageLead(p) || p.blocks.find(b => b.t === 'fig' && b.img);
     return f && f.img ? IIIF(f.img, 600) : '';
   };
@@ -517,7 +517,8 @@
       return `<figure class="efig group"><div class="frame">${b.items.map(it => `<a href="#ks-${it.ks}"><img loading="lazy" src="${IIIF(it.img, 500)}" alt="${esc(it.alt)}"></a>`).join('')}</div><figcaption>${label}${b.cap}</figcaption></figure>`;
     }
     if (b.local) {
-      return `<figure class="efig"><div class="frame"><img loading="lazy" class="tech" src="${esc(b.local)}" alt="${esc(strip(b.cap)).slice(0, 200)}"></div><figcaption>${label}${b.cap}</figcaption></figure>`;
+      const dims = b.w_local && b.h_local ? ` width="${b.w_local}" height="${b.h_local}"` : '';
+      return `<figure class="efig"><div class="frame"><img loading="lazy"${b.w_local ? '' : ' class="tech"'} src="${esc(b.local)}"${dims} alt="${esc(strip(b.cap)).slice(0, 200)}"></div><figcaption>${label}${b.cap}</figcaption></figure>`;
     }
     if (b.img) {
       const link = b.ks ? `#ks-${b.ks}` : `https://nga.gov/accession/${encodeURIComponent(b.acc)}`;
@@ -670,7 +671,7 @@
       <h2>Other essays and resources</h2>
       <p>The Career Overview (Mark Levitch), “Stieglitz’s Portfolios and Other Published Photographs” and the Chronology of Stieglitz’s Processes and Techniques (Julia Thompson), the Practices and Processes section (introduction and seven process pages by Sarah Greenough, Constance McCabe, Joan M. Walker, Sarah S. Wagner, and Courtney Helion), People in the Key Set, the Forewords, Notes to the Reader, the Credits and Acknowledgments, and the author biographies were transcribed from the online edition’s pages as captured by the Internet Archive in 2024–2025. The “Person pictured” filter uses the people keywords in the Gallery’s open data. Technical images on the process pages (details and spectra) are the Gallery’s own and are reproduced from the saved pages.</p>
       <h2>The essays</h2>
-      <p>The text of Sarah Greenough’s essay “The Key Set” and its notes were transcribed from the online edition’s essay pages as captured by the Internet Archive in 2024. Figures of works in the National Gallery of Art’s collection are shown from the Gallery’s IIIF image service and link to their Key Set entries or Gallery records; figures of works in other collections are listed by caption only. Key Set numbers mentioned in the text link to the photographs in this edition.</p>
+      <p>The text of Sarah Greenough’s essay “The Key Set” and its notes were transcribed from the online edition’s essay pages as captured by the Internet Archive in 2024. Figures of works in the National Gallery of Art’s collection are shown from the Gallery’s IIIF image service and link to their Key Set entries or Gallery records. All other figures, including works in other collections, are reproduced from the images of the 2019 online edition and stored with this site; their credit and copyright lines are given in each caption. Key Set numbers mentioned in the text link to the photographs in this edition.</p>
       <h2>How exhibitions and photographs are linked</h2>
       <p>The former online edition listed the related Key Set prints at the foot of each exhibition page; the current nga.gov pages do not. Here those lists are rebuilt from the “Lifetime exhibitions” lines in the Key Set entries, matched to exhibitions by year and city and, where several exhibitions share a year and city, by catalogue number. For three exhibitions checked against the former pages (1897 Toronto, 1904 Washington, 1909 Dresden) the rebuilt lists are identical. Of 1,002 such lines, 1,000 are linked; 45 links rest on explicit rules (for example, “R.P.S.” as the Royal Photographic Society’s annual exhibition) and should be treated as editorial inferences.</p>
       <h2>Symbols</h2>
