@@ -35,6 +35,7 @@ assets/app.js              the application (no build step, no dependencies)
 data/keyset.js             Key Set catalogue data (window.KEYSET)
 data/exhibitions.js        exhibition data (window.EXHIBITIONS)
 data/essays.js             essay text, figures and notes (window.ESSAYS)
+downloads/                 the original 2019 publication as a PDF
 assets/figures/            all images not served by the NGA IIIF service (figures and technical images)
 data/pages.js              other essays and pages (window.PAGES) and people → photographs (window.PEOPLE)
 data/source/               full exhibition data set (JSON) and its JSON Schema

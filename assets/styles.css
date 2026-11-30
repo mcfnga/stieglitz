@@ -320,3 +320,6 @@ nav.main a,.dd summary{padding:8px 12px;border-radius:6px;color:var(--muted);cur
 .hero p{font-size:16px;line-height:1.6;max-width:62ch}
 .hero p+p{margin-top:-4px}
 .hero{align-items:start}
+
+.hero p.pdfcta{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:16px 0 0;font-size:14px;max-width:none}
+.hero p.pdfcta span{color:var(--muted)}
