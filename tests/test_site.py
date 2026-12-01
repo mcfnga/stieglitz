@@ -147,3 +147,18 @@ def test_static_page_without_javascript(browser, base_url):
         assert pg.locator('main#app h1').count() == 1, path
         assert not pg.locator('#xq').is_visible() and not pg.locator('#pfind').is_visible()   # filters need JavaScript
     pg.context.close()
+
+
+def test_photograph_keeps_its_proportions(browser, base_url):
+    """Regression: the width/height attributes on photograph pages must not distort the image."""
+    for width in (390, 1280):
+        pg = _page(browser, width)
+        pg.goto(base_url + '/photographs/1383/')     # a tall photograph
+        ratio = pg.evaluate("""async () => {
+            const i = document.querySelector('.plate img'), w = +i.getAttribute('width'), h = +i.getAttribute('height');
+            const c = document.createElement('canvas'); c.width = w; c.height = h;       // a stand-in with the real proportions
+            i.removeAttribute('srcset'); i.src = c.toDataURL(); await i.decode();
+            const b = i.getBoundingClientRect(); return [b.width / b.height, w / h];
+        }""")
+        assert abs(ratio[0] - ratio[1]) < 0.01, (width, ratio)
+        pg.context.close()
