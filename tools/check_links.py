@@ -40,7 +40,10 @@ def run(urls, label, workers=8):
             res[key] = s
             if n % 250 == 0: print(f'  {n}/{len(urls)}', flush=True)
     bad = [(what, u, s) for (u, what), s in res.items() if s not in (200, 206)]
-    for what, u, s in bad: print(f'  {s}  {what}  {u}', flush=True)
+    gone = [x for x in bad if x[2] in (404, 410)]
+    other = [x for x in bad if x[2] not in (404, 410)]
+    for what, u, s in gone + other[:10]: print(f'  {s}  {what}  {u}', flush=True)
+    if len(other) > 10: print(f'  … and {len(other) - 10} more that could not be checked (HTTP 403 means the site refused an automated request)')
     return bad
 
 

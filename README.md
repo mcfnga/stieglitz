@@ -103,7 +103,7 @@ python3 tools/check_links.py               # NGA images and nga.gov pages are st
 - `tests/test_data.py` checks the data for consistency: every photograph has an image ID; links between photographs, exhibitions, people and figures point at things that exist; every static page exists and every relative link on them resolves.
 - `tests/test_site.py` opens the site in Chromium (with NGA's images replaced by a placeholder) and checks the homepage, browsing and filtering, the "Show more" count, search, address filters, photograph pages, jumping to figures on phone and desktop widths, that every essay and page renders, and that the static pages work with JavaScript turned off.
 
-On GitHub, `.github/workflows/ci.yml` runs `build.py --check` and all tests on every push and pull request, and `.github/workflows/links.yml` runs `check_links.py` on the 1st of every month (all images, every exhibition page, and a sample of 40 photograph pages on nga.gov). A failed run shows in the repository's Actions tab.
+On GitHub, `.github/workflows/ci.yml` runs `build.py --check` and all tests on every push and pull request, and `.github/workflows/links.yml` runs `check_links.py` on the 1st of every month (all images, every exhibition page, and a sample of 40 photograph pages on nga.gov). In practice nga.gov refuses requests from GitHub's servers (HTTP 403), so on GitHub only the image check is meaningful; run it from your own computer to check the nga.gov links. A failed run shows in the repository's Actions tab.
 
 ## Run locally
 
