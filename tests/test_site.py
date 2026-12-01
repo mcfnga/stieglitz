@@ -82,29 +82,53 @@ def test_query_parameters_open_filters(page, base_url):
         if n: assert page.text_content('.count').startswith(n)
 
 
-def test_photograph_view(page, base_url):
-    page.goto(base_url + '/#ks-264'); page.wait_for_selector('.tomb h1')
-    assert page.text_content('.tomb h1') == 'Kitty and Emmy Stieglitz'
-    assert page.locator('.tomb .interactive a').get_attribute('href') == 'photographs/264/'
-    assert page.locator('.tomb a.ext').get_attribute('href').startswith('https://nga.gov/accession/')
+def test_old_links_redirect_to_pages(page, base_url):
+    for old, new in [('#ks-264', '/photographs/264/'), ('#essay-1902-1917--f-9', '/essays/1902-1917/#f-9'),
+                     ('#page-people', '/pages/people/'), ('#ex-1921-new-york', '/exhibitions/1921-new-york/'),
+                     ('#exhibitions-1910', '/exhibitions/#y-1910'), ('#about', '/about/')]:
+        page.goto(base_url + '/index.html' + old); page.wait_for_url('**' + new.split('#')[0] + '*')
+        assert page.url.endswith(new), (old, page.url)
+
+
+def test_app_links_point_at_pages(page, base_url):
+    page.goto(base_url + '/#browse'); page.wait_for_selector('#results a.card')
+    assert page.locator('#results a.card').first.get_attribute('href') == 'photographs/1/'
+    assert page.locator('nav.main a[data-nav=exhibitions]').get_attribute('href') == 'exhibitions/'
+
+
+def test_essay_search_opens_results(page, base_url):
+    page.goto(base_url + '/essays/'); page.fill('#esq', 'steerage'); page.press('#esq', 'Enter')
+    page.wait_for_selector('.hits a.hit')
+    assert page.url.endswith('/index.html#essays')
+    href = page.locator('.hits a.hit').first.get_attribute('href')
+    assert href.startswith('essays/') and '#p-' in href, href
 
 
 def test_essay_anchor_clears_header(browser, base_url):
     for width in (390, 1280):
         pg = _page(browser, width)
-        pg.goto(base_url + '/#essay-1884-1901--f-21'); pg.wait_for_timeout(1500)
+        pg.goto(base_url + '/essays/1884-1901/#f-21'); pg.wait_for_timeout(800)
         top, hdr = pg.evaluate("[document.getElementById('f-21').getBoundingClientRect().top, document.querySelector('header.top').getBoundingClientRect().bottom]")
         assert top >= hdr - 1, (width, top, hdr)
         assert not pg.errors, pg.errors
         pg.context.close()
 
 
-def test_every_page_renders(page, base_url):
-    page.goto(base_url + '/#home'); page.wait_for_selector('.hero2')
-    routes = page.evaluate("[...window.ESSAYS.map(e => 'essay-' + e.id), ...window.PAGES.map(p => 'page-' + p.id), 'exhibitions', 'essays', 'biography', 'about', 'ex-1895-paris']")
-    for r in routes:
-        page.goto(f'{base_url}/#{r}'); page.wait_for_timeout(150)
-        assert page.locator('main#app h1').count() >= 1, r
+def test_static_pages_render(page, base_url):
+    for path in ['essays/', 'essays/intro/', 'essays/1918-1937/', 'pages/people/', 'pages/practices-chronology/',
+                 'pages/authors/', 'exhibitions/', 'exhibitions/1921-new-york/', 'biography/', 'about/']:
+        page.goto(f'{base_url}/{path}')
+        assert page.locator('main#app h1').count() >= 1, path
+        assert page.locator('link[rel=canonical]').get_attribute('href').endswith('/' + path)
+
+
+def test_page_enhancements(page, base_url):
+    page.goto(base_url + '/exhibitions/')
+    page.fill('#xq', 'dresden'); assert page.locator('.exrow:not([hidden])').count() == 2
+    page.fill('#xq', ''); page.click('.exlist [data-kind=checklist]')
+    assert page.text_content('.exlist .rhead .count').startswith('126 ')
+    page.goto(base_url + '/pages/people/')
+    page.fill('#pfind', 'bly'); assert 1 <= page.locator('.person:not(.hide)').count() < 10
 
 
 def test_static_page_without_javascript(browser, base_url):
@@ -115,5 +139,11 @@ def test_static_page_without_javascript(browser, base_url):
     assert pg.locator('meta[property="og:image"]').count() == 1
     pg.locator('a[rel=next]').click(); assert pg.url.endswith('/photographs/265/')
     pg.goto(base_url + '/photographs/'); assert pg.locator('.allphotos li').count() == 1642
-    pg.goto(base_url + '/index.html'); assert 'needs JavaScript' in pg.text_content('main')
+    pg.goto(base_url + '/index.html')
+    assert pg.text_content('main h1') == 'Alfred Stieglitz Key Set'          # the homepage is in index.html
+    assert pg.locator('.hero2 a.btn.primary').get_attribute('href') == 'photographs/'
+    for path in ['essays/1884-1901/', 'pages/people/', 'exhibitions/', 'exhibitions/1921-new-york/']:
+        pg.goto(f'{base_url}/{path}')
+        assert pg.locator('main#app h1').count() == 1, path
+        assert not pg.locator('#xq').is_visible() and not pg.locator('#pfind').is_visible()   # filters need JavaScript
     pg.context.close()

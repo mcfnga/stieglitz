@@ -1,4 +1,4 @@
-"""Write a static HTML page for every Key Set photograph, an index of all photographs, and sitemap.xml.
+"""Write a static HTML page for every Key Set photograph and an index of all photographs.
 
 The pages need no JavaScript: search engines, link previews, screen readers and browsers with scripts
 turned off all get the full catalogue entry. They share the interactive site's header, styles and footer
@@ -11,62 +11,13 @@ import html, json, os, re, shutil, sys
 from urllib.parse import quote
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import ROOT, DATA, read_js
+from shell import SITE_URL, ribbon as ribbon_of, header_footer, page as frame
 
-SITE_URL = os.environ.get('KEYSET_SITE_URL', 'https://mcfnga.github.io/stieglitz/')
 UP = '../../'                                   # from photographs/<n>/ to the site root
 esc = lambda s: html.escape(str(s if s is not None else ''), quote=True)
 strip = lambda s: re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', '', s or ''))).strip()
 IIIF = lambda id, s: f'https://api.nga.gov/iiif/{id}/full/!{s},{s}/0/default.jpg'
 NGA_URL = lambda acc: 'https://nga.gov/accession/' + acc.replace(' ', '%20')
-
-
-def shell(index_html, up):
-    """Ribbon, header and footer from index.html, with in-site links pointing at the interactive site."""
-    ribbon = re.search(r'<div class="nga-ribbon">.*?</div></div>', index_html, re.S).group(0)
-    # Use the logo file rather than the inline SVG: it is the same picture and keeps 1,642 pages ~12 KB smaller each
-    ribbon = re.sub(r'<svg class="nga-logo".*?</svg>', f'<img class="nga-logo" src="{up}assets/nga-logo-white.svg" alt="National Gallery of Art" width="149" height="14">', ribbon, flags=re.S)
-    header = re.search(r'<header class="top">.*?</header>', index_html, re.S).group(0)
-    footer = re.search(r'<footer>.*?</footer>', index_html, re.S).group(0)
-    fix = lambda s: s.replace('href="#', f'href="{up}index.html#')
-    header = fix(header)
-    # The search box becomes a plain form: the interactive site reads ?q= and opens the results
-    header = re.sub(r'<label class="search" id="searchbox">(.*?)<input id="q" type="search"(.*?)</label>',
-                    lambda m: f'<form class="search" id="searchbox" action="{up}index.html" method="get" role="search">'
-                              f'<label class="sr" for="q">Search the Key Set</label>'
-                              + m.group(1).replace('<span class="sr">Search the Key Set</span>', '')
-                              + f'<input id="q" name="q" type="search"{m.group(2)}</form>', header, flags=re.S)
-    header = header.replace('<kbd>/</kbd>', '')
-    return ribbon, header, fix(footer)
-
-
-def page(title, desc, canonical, body, ribbon, header, footer, up, image=None, extra_head=''):
-    og = [f'<meta property="og:type" content="website">', f'<meta property="og:site_name" content="Alfred Stieglitz Key Set">',
-          f'<meta property="og:title" content="{esc(title)}">', f'<meta property="og:description" content="{esc(desc)}">',
-          f'<meta property="og:url" content="{esc(canonical)}">']
-    if image:
-        og += [f'<meta property="og:image" content="{esc(image)}">', '<meta name="twitter:card" content="summary_large_image">']
-    return f'''<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{esc(title)}</title>
-<meta name="description" content="{esc(desc)}">
-<link rel="canonical" href="{esc(canonical)}">
-{chr(10).join(og)}
-<link rel="stylesheet" href="{up}assets/styles.css">
-{extra_head}</head>
-<body class="static">
-<a class="skip" href="#main">Skip to content</a>
-{ribbon}
-{header}
-<main id="main" tabindex="-1">
-{body}
-</main>
-{footer}
-</body>
-</html>
-'''
 
 
 def build(out_root):
@@ -98,11 +49,11 @@ def build(out_root):
         lis = []
         for n, i in enumerate(v[1]):
             exid = links[n] if links and n < len(links) else None
-            lis.append(f'<li><a href="{UP}index.html#ex-{esc(exid)}">{link_ks(i)}</a></li>' if exid in EXBY else f'<li>{link_ks(i)}</li>')
+            lis.append(f'<li><a href="{UP}exhibitions/{esc(exid)}/">{link_ks(i)}</a></li>' if exid in EXBY else f'<li>{link_ks(i)}</li>')
         intro = f'<p class="intro">{v[0]}</p>' if v[0] else ''
         return f'<section class="sec" id="s-{id}"><h2>{title}</h2>{intro}<ul>{"".join(lis)}</ul></section>'
 
-    ribbon, header, footer = shell(index_html, UP)
+    ribbon = ribbon_of(index_html, UP); header, footer = header_footer(index_html, UP)
     dest = os.path.join(out_root, 'photographs')
     if os.path.isdir(dest): shutil.rmtree(dest)
     for i, o in enumerate(items):
@@ -159,7 +110,6 @@ def build(out_root):
     <div class="date">{esc(o["d"])}</div>
     <dl class="facts">{"".join(f"<dt>{k}</dt><dd>{v}</dd>" for k, v in facts)}</dl>
     <a class="ext" href="{NGA_URL(o["acc"])}">View {esc(o["acc"])} on nga.gov ↗</a>
-    <p class="interactive"><a href="{UP}index.html#ks-{o["ks"]}">Open in the interactive catalogue</a></p>
     <div class="tags">{tags}</div>
     {jump}
     {"".join(s[2] for s in secs)}
@@ -181,24 +131,19 @@ def build(out_root):
         path = os.path.join(dest, str(o['ks']), 'index.html')
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, 'w', encoding='utf-8') as f:
-            f.write(page(title, desc, url, body, ribbon, header, footer, UP, image=IIIF(o['img'], 1200), extra_head=extra))
+            f.write(frame(title, desc, f'photographs/{o["ks"]}/', body, ribbon, header, footer, UP, image=IIIF(o['img'], 1200), extra_head=extra))
 
     # Index of all photographs
-    r1, h1, f1 = shell(index_html, '../')
+    r1 = ribbon_of(index_html, '../'); h1, f1 = header_footer(index_html, '../')
     rows = ''.join(f'<li><a href="{o["ks"]}/"><span class="n">{o["ks"]}</span> {esc(o["t"])}</a> <span class="d">{esc(o["d"])}</span></li>' for o in items)
     body = f'''<div class="pg static-index"><h1>All {len(items):,} photographs in the Key Set</h1>
 <p class="lead">Each photograph has its own page with the full catalogue entry. To search and filter the photographs, use the <a href="../index.html#browse">interactive catalogue</a>.</p>
 <ol class="allphotos">{rows}</ol></div>'''
     with open(os.path.join(dest, 'index.html'), 'w', encoding='utf-8') as f:
-        f.write(page('All photographs · Alfred Stieglitz Key Set', f'All {len(items):,} photographs in the Alfred Stieglitz Key Set at the National Gallery of Art, each with its catalogue entry.',
-                     SITE_URL + 'photographs/', body, r1, h1, f1, '../'))
+        f.write(frame('All photographs · Alfred Stieglitz Key Set', f'All {len(items):,} photographs in the Alfred Stieglitz Key Set at the National Gallery of Art, each with its catalogue entry.',
+                      'photographs/', body, r1, h1, f1, '../'))
 
-    # sitemap.xml and robots.txt
-    urls = [SITE_URL, SITE_URL + 'photographs/'] + [f'{SITE_URL}photographs/{o["ks"]}/' for o in items]
-    with open(os.path.join(out_root, 'sitemap.xml'), 'w', encoding='utf-8') as f:
-        f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-                + ''.join(f'  <url><loc>{u}</loc></url>\n' for u in urls) + '</urlset>\n')
-    print(f'  {len(items)} photograph pages, photographs/index.html, sitemap.xml ({len(urls)} URLs)')
+    print(f'  {len(items)} photograph pages and photographs/index.html')
 
 
 if __name__ == '__main__':

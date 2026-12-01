@@ -394,3 +394,7 @@ a.chip{text-decoration:none;color:inherit}
 .allphotos li{break-inside:avoid;padding:3px 0;border-bottom:1px solid var(--line)}
 .allphotos .n{display:inline-block;min-width:3.2em;color:var(--muted);font-variant-numeric:tabular-nums}
 .allphotos .d{color:var(--muted)}
+/* Static pages: briefly highlight the paragraph, note, figure or person a link jumped to */
+@keyframes target-flash{0%{background:var(--mat)}100%{background:transparent}}
+.static #app :target{animation:target-flash 1.8s ease-out}
+@media(prefers-reduced-motion:reduce){.static #app :target{animation:none}}

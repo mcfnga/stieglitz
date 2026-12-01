@@ -38,6 +38,48 @@
   const NGA_URL = acc => `https://nga.gov/accession/${encodeURIComponent(acc)}`;
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const strip = s => String(s ?? '').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+  /* Every section except the photograph browser is a static page (built by tools/prerender.py).
+     staticPath() maps an old in-app route (#essay-…, #ks-…) to its page; realLinks() rewrites links to point there. */
+  const PRERENDER = !!window.__PRERENDER;
+  function staticPath(r) {
+    let m;
+    if ((m = r.match(/^ks-(\d+)$/))) return `photographs/${m[1]}/`;
+    if (r === 'essays') return 'essays/';
+    if ((m = r.match(/^essay-(.+?)(?:--(.+))?$/))) return `essays/${m[1]}/` + (m[2] ? '#' + m[2] : '');
+    if ((m = r.match(/^page-(.+?)(?:--(.+))?$/))) return `pages/${m[1]}/` + (m[2] ? '#' + m[2] : '');
+    if ((m = r.match(/^exhibitions(?:-(\d{4}))?$/))) return 'exhibitions/' + (m[1] ? '#y-' + m[1] : '');
+    if ((m = r.match(/^ex-(.+)$/))) return `exhibitions/${m[1]}/`;
+    if (r === 'biography' || r === 'about') return r + '/';
+    return null;
+  }
+  const FILTER_PARAMS = [['group', 'subject'], ['medium', 'medium'], ['q', 'q'], ['person', 'person'], ['exfilter', 'exhibition'], ['sort', 'sort']];
+  // base: path from the page being written back to the site root ('' for index.html); self: that page's own path
+  function realLinks(root, base = '', self = null) {
+    const relative = u => u && !/^(#|\/|[a-z][a-z0-9+.-]*:)/i.test(u);
+    root.querySelectorAll('a[href]').forEach(a => {
+      const h = a.getAttribute('href');
+      if (a.dataset.jump) { a.setAttribute('href', '#' + a.dataset.jump); return; }
+      if (a.dataset.essayq != null) { a.setAttribute('href', `${base}index.html?essayq=${encodeURIComponent(a.dataset.essayq)}`); return; }
+      const f = FILTER_PARAMS.find(([k]) => a.dataset[k] != null);
+      if (f) { a.setAttribute('href', `${base}index.html?${f[1]}=${encodeURIComponent(a.dataset[f[0]])}#browse`); return; }
+      if (h.startsWith('#')) {
+        const p = staticPath(decodeURIComponent(h.slice(1)));
+        if (p) {
+          let [path, anchor] = p.split('#');
+          if (!anchor && a.dataset.para != null) anchor = 'p-' + a.dataset.para;   // a search hit: open at its paragraph
+          a.setAttribute('href', self !== null && path === self && anchor ? '#' + anchor : base + path + (anchor ? '#' + anchor : ''));
+        }
+        else if (base && (h === '#home' || h === '#browse')) a.setAttribute('href', base + 'index.html' + (h === '#browse' ? '#browse' : ''));
+        return;
+      }
+      if (base && relative(h)) a.setAttribute('href', base + h);
+    });
+    if (base) {
+      root.querySelectorAll('img[src]').forEach(i => { const u = i.getAttribute('src'); if (relative(u)) i.setAttribute('src', base + u); });
+      root.querySelectorAll('form[action]').forEach(f => { const u = f.getAttribute('action'); if (relative(u)) f.setAttribute('action', base + u); });
+    }
+  }
+  window.__realLinks = realLinks;
   const norm = s => strip(s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’‘`]/g, "'").replace(/[–—]/g, '-').toLowerCase();
   const fmt = n => n.toLocaleString('en-US');
 
@@ -93,10 +135,11 @@
   // index.html?q=…, ?subject=…, ?medium=…, ?person=…, ?exhibition=…  → open the filtered photograph list
   (function fromQuery() {
     const p = new URLSearchParams(location.search); if (![...p.keys()].length) return;
-    const g = p.get('subject'), m = p.get('medium'), who = p.get('person'), ex = p.get('exhibition'), q = p.get('q');
-    if (q === null && !g && !m && !who && !ex) return;
+    if (p.get('essayq')) { window.__essayq = p.get('essayq'); history.replaceState(null, '', location.pathname + '#essays'); return; }
+    const g = p.get('subject'), m = p.get('medium'), who = p.get('person'), ex = p.get('exhibition'), q = p.get('q'), sort = p.get('sort');
+    if (q === null && !g && !m && !who && !ex && !sort) return;
     Object.assign(S, { q: q || '', g: new Set(), m: new Set(), h: new Set(), ex: '', person: '', y0: YMIN, y1: YMAX, shown: 96, scroll: 0 });
-    if (g) S.g.add(g); if (m) S.m.add(m); if (who && PEOPLE[who]) S.person = who; if (ex && EXBY.has(ex)) S.ex = ex;
+    if (g) S.g.add(g); if (m) S.m.add(m); if (who && PEOPLE[who]) S.person = who; if (ex && EXBY.has(ex)) S.ex = ex; if (sort) S.sort = sort;
     save();
     history.replaceState(null, '', location.pathname + '#browse');
   })();
@@ -334,14 +377,14 @@
       <h1 class="count" style="font-size:28px;margin:4px 0 6px">Alfred Stieglitz Lifetime Exhibitions</h1>
       <p class="note" style="font-size:15px;margin:0 0 14px"> ${authorLinks(EXD.collection.compiler)} · ${fmt(EXS.length)} exhibitions, ${EXS[0].year}–${EXS[EXS.length - 1].year} · <a href="#about">About this history</a></p>
       <div class="rhead">
-        <label class="search" style="flex:0 1 420px"><span class="sr">Search exhibitions</span><input id="xq" type="search" placeholder="Search exhibitions, venues, works, reviews…" value="${esc(X.q)}"></label>
+        <label class="search" style="flex:0 1 420px"><span class="sr">Search exhibitions</span><input id="xq" type="search" placeholder="${PRERENDER ? 'Search exhibitions, cities, venues, dates…' : 'Search exhibitions, venues, works, reviews…'}" value="${esc(X.q)}"></label>
         <div class="seg" role="group" aria-label="Show">${EX_KINDS.map(([k, l]) => `<button data-kind="${k}" class="${X.kind === k ? 'on' : ''}">${l}</button>`).join('')}</div>
         <span class="count"><span>${fmt(list.length)} shown</span></span>
       </div>
       ${list.length ? '' : '<div class="empty">No exhibitions match.</div>'}
       ${[...byDecade].map(([d, ym]) => `<h2 class="decade">${d}</h2>${[...ym].map(([y, es]) => `
         <div class="exyear" id="y-${y}"><b>${y}</b><div>${es.map(e => `
-          <div class="exrow"><div><div class="place">${esc(e.place)}${e.venue ? ' · ' + esc(e.venue) : ''}</div>
+          <div class="exrow" data-k="${[e.has_checklist ? 'checklist' : '', e.ks.length ? 'keyset' : '', e.installation_photographs !== 'none' ? 'install' : ''].join(' ').trim()}"><div><div class="place">${esc(e.place)}${e.venue ? ' · ' + esc(e.venue) : ''}</div>
             <a class="ttl" href="#ex-${esc(e.id)}">${hl(esc(exTitle(e)), T)}</a>
             ${e.ks.length ? `<div class="minis">${e.ks.slice(0, 6).map(k => BY.get(k)).filter(Boolean).map(o => `<img loading="lazy" src="${IIIF_SQ(o.img, 72)}" alt="">`).join('')}</div>` : ''}</div>
             <div class="meta">${esc(e.dates_text || '')}<br>${e.works.length ? fmt(e.works.length) + ' works listed' : 'No checklist'}${e.ks.length ? ' · ' + e.ks.length + ' Key Set' : ''}${e.installation_photographs !== 'none' ? ' · †' : ''}</div></div>`).join('')}</div></div>`).join('')}`).join('')}
@@ -571,13 +614,14 @@
       <h2 class="decade">More essays and resources</h2>
       <div class="sectcards">${['portfolios', 'practices', 'practices-chronology', 'people', 'notes-to-the-reader', 'authors'].map(id => PGBY.get(id)).filter(Boolean).map(pageCard).join('')}</div>
       <h2 class="decade">Search</h2>
-      <label class="search" style="max-width:520px"><span class="sr">Search the essays and texts</span><input id="esq" type="search" placeholder="Search all essays and texts…" value="${esc(ESQ)}"></label>
+      ${PRERENDER ? `<form class="search" style="max-width:520px" action="index.html" method="get" role="search"><label class="sr" for="esq">Search the essays and texts</label><input id="esq" name="essayq" type="search" placeholder="Search all essays and texts…"></form>`
+        : `<label class="search" style="max-width:520px"><span class="sr">Search the essays and texts</span><input id="esq" type="search" placeholder="Search all essays and texts…" value="${esc(ESQ)}"></label>`}
       <div class="hits">${ESQ.trim() ? `<p class="note">${hits.length} passage${hits.length === 1 ? '' : 's'} found</p>` + hits.slice(0, 100).map(h => {
         const t = strip(h.h); const i = Math.max(0, norm(t).indexOf(T[0])); const a = Math.max(0, i - 90), z = Math.min(t.length, i + 160);
         return `<a class="hit" href="${h.href}" data-para="${h.i}"><small>${esc(h.label)}</small>${a ? '…' : ''}${hl(esc(t.slice(a, z)), T)}${z < t.length ? '…' : ''}</a>`; }).join('') : ''}</div>
     </div>`;
     const inp = document.getElementById('esq');
-    let tm; inp.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => { ESQ = inp.value; const pos = inp.selectionStart; renderEssays(); const n = document.getElementById('esq'); n.focus(); n.setSelectionRange(pos, pos); }, 200); });
+    let tm; if (!PRERENDER) inp.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => { ESQ = inp.value; const pos = inp.selectionStart; renderEssays(); const n = document.getElementById('esq'); n.focus(); n.setSelectionRange(pos, pos); }, 200); });
     document.title = 'Essays · Alfred Stieglitz Key Set';
   }
   function renderEssay(id, anchor) {
@@ -641,7 +685,8 @@
     const groupTiles = GROUPS.map(g => { const list = ITEMS.filter(o => o.g.includes(g)); const pick = (SUBJECT_IMAGES[g] && BY.get(SUBJECT_IMAGES[g])) || list[Math.floor(list.length / 3)]; return [g, list.length, pick]; });
     const most = [...ITEMS].sort((a, b) => b._ex.length - a._ex.length || a.ks - b.ks).slice(0, 6);
     const works = EXS.reduce((n, e) => n + e.works.length, 0);
-    const hf = feat[Math.floor(Math.random() * feat.length)];
+    const pre = app.querySelector('.hero-img a[href]');
+    const hf = (pre && feat.find(o => pre.getAttribute('href').replace(/\/$/, '').endsWith('/' + o.ks))) || feat[Math.floor(Math.random() * feat.length)];
     const more = ['career-1886-1894', 'practices', 'portfolios', 'people'].map(id => PGBY.get(id)).filter(Boolean);
     app.innerHTML = `
     <section class="hero2">
@@ -719,7 +764,7 @@
       <p>Sarah Greenough, <i>Alfred Stieglitz Key Set</i>, NGA Online Editions, https://purl.org/nga/collection/catalogue/alfred-stieglitz-key-set/2019-04-25.</p>
       <p>Janet Blyberg, “Alfred Stieglitz Lifetime Exhibitions,” in <i>Alfred Stieglitz Key Set</i>, NGA Online Editions, <a href="${esc(EXD.collection.source_url)}" target="_blank" rel="noopener">${esc(EXD.collection.source_url)}</a>.</p>
       <h2>Tips</h2>
-      <p>Press / to search. Search matches every word you type across all fields, ignoring accents. On a photograph or exhibition page, use the ← and → keys to move to the previous or next one. Click a photograph to see it larger.</p>
+      <p>Press / to search. Search matches every word you type across all fields, ignoring accents. On a photograph, essay or exhibition page, use the ← and → keys to move to the previous or next one. On a photograph’s page, click the image to open it at full size.</p>
     </article>`;
     document.title = 'About · Alfred Stieglitz Key Set';
   }
@@ -740,7 +785,7 @@
       if (el) { el.scrollIntoView({ block: (el.tagName === 'LI' || /^H[23]$/.test(el.tagName) || el.id.startsWith('f-') || el.id.startsWith('pg-') || el.classList.contains('person')) ? 'start' : 'center' }); t.closest('details.toc-m')?.removeAttribute('open'); el.classList.add('para-flash'); setTimeout(() => el.classList.remove('para-flash'), 1600); }
       return;
     }
-    if (t.dataset.essayq != null) { ESQ = t.dataset.essayq; return; }
+    if (t.dataset.essayq != null) { ev.preventDefault(); ESQ = t.dataset.essayq; location.hash = 'essays'; return; }
     if (t.dataset.para != null) { pendingPara = +t.dataset.para; if (location.hash === t.getAttribute('href')) { ev.preventDefault(); renderEssay(location.hash.slice(7)); } return; }
     if (t.dataset.group) { ev.preventDefault(); resetFilters(); S.g = new Set([t.dataset.group]); update(); return; }
     if (t.dataset.medium) { ev.preventDefault(); resetFilters(); S.m = new Set([t.dataset.medium]); update(); return; }
@@ -779,6 +824,9 @@
   /* ---------- router ---------- */
   function route() {
     const h = location.hash.replace(/^#/, '');
+    if (h === 'essays' && window.__essayq) { ESQ = window.__essayq; window.__essayq = null; }
+    const sp = staticPath(h);
+    if (sp && !PRERENDER && !(h === 'essays' && ESQ)) { location.replace(sp); return; }   // old in-app links
     let m, sect = 'home';
     if ((m = h.match(/^ks-(\d+)$/))) { sect = 'browse'; route.current = 'ks'; renderObject(+m[1]); window.scrollTo(0, 0); }
     else if ((m = h.match(/^ex-(.+)$/))) { sect = 'exhibitions'; route.current = 'ex'; renderExhibition(decodeURIComponent(m[1])); window.scrollTo(0, 0); }
@@ -806,5 +854,10 @@
   document.addEventListener('click', ev => { if (!ev.target.closest('nav.main details.dd')) dds.forEach(d => d.removeAttribute('open')); if (ev.target.closest('.dd .panel a')) dds.forEach(d => d.removeAttribute('open')); });
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape') dds.forEach(d => d.removeAttribute('open')); });
   window.addEventListener('hashchange', route);
+  if (PRERENDER) window.__route = route;
+  else {
+    realLinks(document.querySelector('header.top')); realLinks(document.querySelector('footer'));
+    new MutationObserver(() => realLinks(app)).observe(app, { childList: true, subtree: true });
+  }
   route();
 })();

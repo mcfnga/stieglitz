@@ -20,22 +20,28 @@ This is an independent edition and is not published by the National Gallery of A
 - **In-page navigation** on longer pages: a sticky “On this page” panel with section tracking, an A–Z bar and name finder on People, and decade and year navigation on the Chronology
 - **Person filter:** each of the 103 people links to the Key Set photographs they appear in, using the people keywords in NGA’s open data; photograph pages list the people pictured
 - **Essays:** the four parts of “The Key Set” with linked notes, figures from NGA’s image service, Key Set numbers linked to photograph pages, and full-text search across the essays
-- **A page for each photograph:** catalogue data, related prints, remarks, collections, linked lifetime exhibitions, provenance and bibliography, and a link to `nga.gov/accession/<accession number>`; each also has a static page that works without JavaScript (see below)
+- **A page for each photograph:** catalogue data, related prints, remarks, collections, linked lifetime exhibitions, provenance and bibliography, and a link to `nga.gov/accession/<accession number>`
 - **Exhibitions:** a decade and year index with search and filters
 - **A page for each exhibition:** venue, organizer, dates, works exhibited (with matching Key Set prints), installation-photograph notes and reviews
 - **Biography and About pages**
+- **Readable without JavaScript:** every page except the photograph browser is plain HTML (see below)
 - Keyboard shortcuts: `/` to search, ← → for the previous or next item
 
 ## Structure
 
 ```
-index.html                 the interactive site (one page; JavaScript, no build step, no dependencies)
-assets/app.js              the interactive site's code
+index.html                 homepage and photograph browser (the homepage is also pre-rendered into it)
+assets/app.js              the photograph browser and search; also renders the static pages at build time
+assets/page.js             small enhancements for the static pages (menus, filters, section highlight)
 assets/styles.css          styles for every page (light and dark mode)
 assets/figures/            all images not served by the NGA IIIF service (figures and technical images)
 assets/nga-logo-white.svg  NGA logo used in the ribbon on the static pages
-photographs/<n>/           a static page for each photograph (generated; works without JavaScript)
-photographs/index.html     a static list of all 1,642 photographs (generated)
+photographs/<n>/           a page for each photograph (generated)
+photographs/index.html     a list of all 1,642 photographs (generated)
+essays/, essays/<part>/    the essays index and the four parts of the essay (generated)
+pages/<id>/                career overview, practices, people, portfolios, forewords, notes, credits, authors (generated)
+exhibitions/, exhibitions/<id>/   the exhibition history and a page per exhibition (generated)
+biography/, about/         (generated)
 sitemap.xml                every page, for search engines (generated)
 data/keyset.js             Key Set catalogue data (window.KEYSET, generated)
 data/exhibitions.js        exhibition data (window.EXHIBITIONS, generated)
@@ -50,16 +56,20 @@ tests/                     automated tests
 .nojekyll                  tells GitHub Pages to serve files as-is
 ```
 
-The data is loaded with `<script>` tags rather than `fetch()`, so the interactive site also works when you open `index.html` straight from your disk.
+The data is loaded with `<script>` tags rather than `fetch()`, so the photograph browser also works when you open `index.html` straight from your disk.
 
-## Static pages
+## How the site is built
 
-Every photograph has its own page at `photographs/<Key Set number>/`, for example
-[photographs/264/](https://mcfnga.github.io/stieglitz/photographs/264/). These pages are plain HTML: they show the full
-catalogue entry without JavaScript, can be indexed by search engines, give link previews when shared, and carry
-structured data (schema.org `Photograph`). They share the interactive site's header, styles and footer and link into it
-for searching and filtering. The interactive site accepts the same filters in its address, for example
-`index.html?subject=Clouds`, `?medium=Autochrome`, `?person=Bly, George` or `?q=steerage`.
+Only the photograph browser and search run as an app (`index.html#browse`). Every other page is a plain HTML file:
+the essays, the other pages, the exhibitions, the biography, the About page and a page per photograph. These pages:
+
+- can be read with JavaScript turned off, and load quickly (they do not download the 3 MB catalogue data);
+- have their own addresses, so search engines can index them and shared links show a proper preview (`<title>`, description, canonical URL, Open Graph image); `sitemap.xml` lists them all;
+- load `assets/page.js` (about 6 KB) for the extras that need a script: menu behaviour, the "On this page" highlight, the People name finder, and the exhibition search and filters. Without it those two filters are hidden and everything else works.
+
+The essay, page, exhibition, biography and About pages are rendered by the app's own code in a headless browser at build time (`tools/prerender.py`), so they always match the app's layout. The photograph pages are written by `tools/photo_pages.py` and also carry schema.org data. The homepage is written into `index.html` the same way, for readers and search engines without JavaScript; with JavaScript the app takes over.
+
+Links between pages are ordinary links (`essays/1884-1901/#f-6`). Old in-app links still work: `index.html#essay-1884-1901--f-6`, `#ks-264`, `#page-people`, `#ex-1921-new-york` and so on are redirected to the matching page. The browser accepts searches and filters in its address: `index.html?q=steerage`, `?subject=Clouds`, `?medium=Autochrome`, `?person=Bly, George`, `?exhibition=1921-new-york`, `?sort=exh`; and `?essayq=…` searches the essays and texts.
 
 ## Rebuilding the data
 
@@ -67,7 +77,8 @@ All generated files can be rebuilt from the sources in this repository:
 
 ```
 pip install -r tools/requirements.txt
-python3 tools/build.py            # rebuild everything (about 10 seconds)
+python3 -m playwright install chromium   # for the static step and the browser tests
+python3 tools/build.py            # rebuild everything (about 20 seconds)
 python3 tools/build.py --check    # rebuild into a temporary folder and compare with the committed files
 ```
 
@@ -78,7 +89,8 @@ python3 tools/build.py --check    # rebuild into a temporary folder and compare 
 | keyset | catalogue, `sources/nga-opendata/`, exhibition links | `data/keyset.js` |
 | essays | `sources/edition/essays/`, `sources/local-figures.csv` | `data/essays.js` |
 | pages | `sources/edition/more*/`, `sources/local-figures.csv` | `data/pages.js` |
-| photos | the data files, `index.html` | `photographs/`, `sitemap.xml` |
+| photos | the data files, `index.html` | `photographs/` |
+| static | the data files, `assets/app.js`, `index.html` | `essays/`, `pages/`, `exhibitions/`, `biography/`, `about/`, the homepage in `index.html`, `sitemap.xml` |
 
 What is in `sources/`:
 
@@ -87,6 +99,8 @@ What is in `sources/`:
 - `local-figures.csv`: which essay figures use an image from `assets/figures/`, matched by the start of the caption.
 
 The exhibition data set (`data/source/stieglitz-lifetime-exhibitions.json`) is both an input and an output: its list of exhibitions and the matching of Key Set lines to exhibitions (including the rules for ambiguous cases) were compiled when the site was first built and are recorded in the file. The build re-reads every saved exhibition page and re-links the Key Set prints, and reproduces the file exactly.
+
+**After changing `assets/app.js` or `index.html`'s menu,** run `python3 tools/build.py --only photos --only static` so the static pages pick up the change.
 
 **To correct text or data,** change the source (or, for exhibition records, the data set), run `python3 tools/build.py`, check the result in a browser, and commit the source and generated files together. Editing a generated file directly works until the next rebuild, which will undo it; `build.py --check` and the CI check will flag the difference.
 
@@ -101,13 +115,14 @@ python3 tools/check_links.py               # NGA images and nga.gov pages are st
 ```
 
 - `tests/test_data.py` checks the data for consistency: every photograph has an image ID; links between photographs, exhibitions, people and figures point at things that exist; every static page exists and every relative link on them resolves.
-- `tests/test_site.py` opens the site in Chromium (with NGA's images replaced by a placeholder) and checks the homepage, browsing and filtering, the "Show more" count, search, address filters, photograph pages, jumping to figures on phone and desktop widths, that every essay and page renders, and that the static pages work with JavaScript turned off.
+- `tests/test_site.py` opens the site in Chromium (with NGA's images replaced by a placeholder) and checks the homepage, browsing and filtering, the "Show more" count, search, address filters, essay search, that old `#` links redirect to the right page, the static pages and their filters, jumping to figures on phone and desktop widths, and that the pages work with JavaScript turned off.
+- `tests/test_data.py` also follows every link and `#anchor` on every generated page.
 
 On GitHub, `.github/workflows/ci.yml` runs `build.py --check` and all tests on every push and pull request, and `.github/workflows/links.yml` runs `check_links.py` on the 1st of every month (all images, every exhibition page, and a sample of 40 photograph pages on nga.gov). In practice nga.gov refuses requests from GitHub's servers (HTTP 403), so on GitHub only the image check is meaningful; run it from your own computer to check the nga.gov links. A failed run shows in the repository's Actions tab.
 
 ## Run locally
 
-Open `index.html` in a browser. Or serve the folder with `python3 -m http.server`, then visit http://localhost:8000.
+Serve the folder with `python3 -m http.server`, then visit http://localhost:8000. (Opening `index.html` straight from your disk works for the photograph browser, but links to folders such as `essays/` then show a file listing instead of the page.)
 
 ## Publish with GitHub Pages
 

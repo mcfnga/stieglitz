@@ -85,20 +85,31 @@ def test_static_photograph_pages(D):
     for o in items:
         p = os.path.join(ROOT, 'photographs', str(o['ks']), 'index.html')
         assert os.path.exists(p), p
+    pages = sum(1 for d in ('essays', 'pages', 'exhibitions', 'biography', 'about') for _, _, f in os.walk(os.path.join(ROOT, d)) if 'index.html' in f)
+    assert pages == 1 + len(D['ES']) + len(D['PG']) + 1 + len(D['E']['exhibitions']) + 2
     sitemap = open(os.path.join(ROOT, 'sitemap.xml')).read()
-    assert sitemap.count('<loc>') == len(items) + 2
+    assert sitemap.count('<loc>') == 1 + len(items) + 1 + pages
 
 
 def test_static_page_links_resolve():
-    """Every relative link on every static page points at a file in the repository."""
-    base = os.path.join(ROOT, 'photographs')
+    """Every relative link and in-page anchor on every static page (and index.html) points at something that exists."""
     bad = []
-    for d, _, files in os.walk(base):
+    walk = [(ROOT, [], ['index.html'])] + [w for d in ('photographs', 'essays', 'pages', 'exhibitions', 'biography', 'about') for w in os.walk(os.path.join(ROOT, d))]
+    for d, _, files in walk:
         for f in files:
             if not f.endswith('.html'): continue
             html = open(os.path.join(d, f), encoding='utf-8').read()
-            for href in set(re.findall(r'(?:href|src)="(?![a-z]+:)([^"#?]+)', html)):
-                target = os.path.normpath(os.path.join(d, href))
-                if href.endswith('/'): target = os.path.join(target, 'index.html')
-                if not os.path.exists(target): bad.append((os.path.relpath(d, ROOT), href))
+            ids = set(re.findall(r'\sid="([^"]+)"', html))
+            for href in set(re.findall(r'(?:href|src|action)="(?![a-z]+:)([^"?]*)', html)):
+                path, _, anchor = href.partition('#')
+                if not path:
+                    if anchor and anchor not in ids and not (d == ROOT and anchor in ('home', 'browse')):
+                        bad.append((os.path.relpath(d, ROOT), href))
+                    continue
+                target = os.path.normpath(os.path.join(d, path))
+                if path.endswith('/'): target = os.path.join(target, 'index.html')
+                if not os.path.exists(target): bad.append((os.path.relpath(d, ROOT), href)); continue
+                if anchor and target.endswith('.html') and target != os.path.join(ROOT, 'index.html'):   # index.html#browse is an app route
+                    other = open(target, encoding='utf-8').read() if target != os.path.join(d, f) else html
+                    if f'id="{anchor}"' not in other: bad.append((os.path.relpath(d, ROOT), href))
     assert not bad, bad[:10]

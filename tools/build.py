@@ -3,7 +3,7 @@
   python3 tools/build.py             rebuild everything in place
   python3 tools/build.py --check     rebuild into a temporary folder and report any difference from the
                                      committed files (exit code 1 if they differ); used by CI
-  python3 tools/build.py --only catalogue|keyset|exhibitions|essays|pages|photos
+  python3 tools/build.py --only catalogue|keyset|exhibitions|essays|pages|photos|static
 
 Steps
   catalogue    downloads/…pdf → .build/catalogue.json                 (extract_pdf.py, parse_catalogue.py)
@@ -12,15 +12,18 @@ Steps
   keyset       catalogue + NGA open data + exhibition links → data/keyset.js   (keyset.py)
   essays       sources/edition/essays → data/essays.js                (parse_essays.py)
   pages        sources/edition/more, more2 → data/pages.js (pages and people)   (parse_pages.py)
-  photos       data → photographs/<n>/index.html, sitemap.xml          (photo_pages.py)
+  photos       data → photographs/<n>/index.html                       (photo_pages.py)
+  static       the app renders every other page → essays/, pages/, exhibitions/, biography/, about/,
+               the homepage inside index.html, sitemap.xml            (prerender.py; needs Playwright)
 """
 import argparse, csv, filecmp, json, os, re, shutil, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-STEPS = ['catalogue', 'exhibitions', 'keyset', 'essays', 'pages', 'photos']
+STEPS = ['catalogue', 'exhibitions', 'keyset', 'essays', 'pages', 'photos', 'static']
 GENERATED = ['data/keyset.js', 'data/exhibitions.js', 'data/essays.js', 'data/pages.js',
-             'data/source/stieglitz-lifetime-exhibitions.json', 'sitemap.xml', 'photographs']
+             'data/source/stieglitz-lifetime-exhibitions.json', 'sitemap.xml', 'index.html',
+             'photographs', 'essays', 'pages', 'exhibitions', 'biography', 'about']
 
 
 def run(steps):
@@ -80,6 +83,11 @@ def run(steps):
         import photo_pages
         photo_pages.build(C.OUT)
 
+    if 'static' in steps:
+        say('static pages')
+        import prerender
+        prerender.build(C.OUT)
+
 
 def exhibitions_js(D):
     """The compact form of the exhibition data set that the site loads."""
@@ -118,11 +126,13 @@ def local_figures(docs):
 
 
 def check():
-    """Build into a temp folder and compare with the committed files."""
-    tmp = tempfile.mkdtemp(prefix='keyset-check-')
-    os.environ['KEYSET_OUT'] = tmp
-    run(STEPS)
+    """Copy the repository to a temp folder, rebuild everything there, and compare with the committed files."""
     root = os.path.dirname(HERE)
+    tmp = tempfile.mkdtemp(prefix='keyset-check-')
+    shutil.rmtree(tmp)
+    shutil.copytree(root, tmp, ignore=shutil.ignore_patterns('.git', '.build', '__pycache__', '.pytest_cache'))
+    env = {k: v for k, v in os.environ.items() if k not in ('KEYSET_OUT', 'KEYSET_WORK')}
+    subprocess.run([sys.executable, os.path.join(tmp, 'tools', 'build.py')], check=True, env=env)
     diffs = []
     for g in GENERATED:
         a, b = os.path.join(root, g), os.path.join(tmp, g)
