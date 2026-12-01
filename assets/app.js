@@ -89,6 +89,17 @@
     if (saved) Object.assign(S, saved, { g: new Set(saved.g), m: new Set(saved.m), h: new Set(saved.h) });
   } catch (e) { /* storage unavailable */ }
   const save = () => { try { sessionStorage.setItem('ks-state2', JSON.stringify({ ...S, g: [...S.g], m: [...S.m], h: [...S.h] })); } catch (e) { } };
+  // Links from the static photograph pages (and shared links) can set a search or filter in the address:
+  // index.html?q=…, ?subject=…, ?medium=…, ?person=…, ?exhibition=…  → open the filtered photograph list
+  (function fromQuery() {
+    const p = new URLSearchParams(location.search); if (![...p.keys()].length) return;
+    const g = p.get('subject'), m = p.get('medium'), who = p.get('person'), ex = p.get('exhibition'), q = p.get('q');
+    if (q === null && !g && !m && !who && !ex) return;
+    Object.assign(S, { q: q || '', g: new Set(), m: new Set(), h: new Set(), ex: '', person: '', y0: YMIN, y1: YMAX, shown: 96, scroll: 0 });
+    if (g) S.g.add(g); if (m) S.m.add(m); if (who && PEOPLE[who]) S.person = who; if (ex && EXBY.has(ex)) S.ex = ex;
+    save();
+    history.replaceState(null, '', location.pathname + '#browse');
+  })();
   qInput.value = S.q;
 
   const terms = () => norm(S.q).split(/\s+/).filter(Boolean);
@@ -276,6 +287,7 @@
         <div class="date">${esc(o.d)}</div>
         <dl class="facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
         <a class="ext" href="${NGA_URL(o.acc)}" target="_blank" rel="noopener">View ${esc(o.acc)} on nga.gov ↗</a>
+        <p class="interactive"><a href="photographs/${o.ks}/">Permanent page for this photograph</a></p>
         <div class="tags">${o.g.map(g => `<button class="chip" data-group="${esc(g)}">${esc(g)}</button>`).join('')}</div>
         ${secs.length > 2 ? `<nav class="jump" aria-label="Sections">${secs.map(([id, l]) => `<a href="#ks-${o.ks}" data-jump="s-${id}">${l}</a>`).join('')}</nav>` : ''}
         ${secs.map(s => s[2]).join('')}

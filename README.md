@@ -20,7 +20,7 @@ This is an independent edition and is not published by the National Gallery of A
 - **In-page navigation** on longer pages: a sticky “On this page” panel with section tracking, an A–Z bar and name finder on People, and decade and year navigation on the Chronology
 - **Person filter:** each of the 103 people links to the Key Set photographs they appear in, using the people keywords in NGA’s open data; photograph pages list the people pictured
 - **Essays:** the four parts of “The Key Set” with linked notes, figures from NGA’s image service, Key Set numbers linked to photograph pages, and full-text search across the essays
-- **A page for each photograph:** catalogue data, related prints, remarks, collections, linked lifetime exhibitions, provenance and bibliography, and a link to `nga.gov/accession/<accession number>`
+- **A page for each photograph:** catalogue data, related prints, remarks, collections, linked lifetime exhibitions, provenance and bibliography, and a link to `nga.gov/accession/<accession number>`; each also has a static page that works without JavaScript (see below)
 - **Exhibitions:** a decade and year index with search and filters
 - **A page for each exhibition:** venue, organizer, dates, works exhibited (with matching Key Set prints), installation-photograph notes and reviews
 - **Biography and About pages**
@@ -29,20 +29,81 @@ This is an independent edition and is not published by the National Gallery of A
 ## Structure
 
 ```
-index.html                 page shell
-assets/styles.css          styles (light and dark mode)
-assets/app.js              the application (no build step, no dependencies)
-data/keyset.js             Key Set catalogue data (window.KEYSET)
-data/exhibitions.js        exhibition data (window.EXHIBITIONS)
-data/essays.js             essay text, figures and notes (window.ESSAYS)
-downloads/                 the original 2019 publication as a PDF
+index.html                 the interactive site (one page; JavaScript, no build step, no dependencies)
+assets/app.js              the interactive site's code
+assets/styles.css          styles for every page (light and dark mode)
 assets/figures/            all images not served by the NGA IIIF service (figures and technical images)
-data/pages.js              other essays and pages (window.PAGES) and people → photographs (window.PEOPLE)
-data/source/               full exhibition data set (JSON) and its JSON Schema
+assets/nga-logo-white.svg  NGA logo used in the ribbon on the static pages
+photographs/<n>/           a static page for each photograph (generated; works without JavaScript)
+photographs/index.html     a static list of all 1,642 photographs (generated)
+sitemap.xml                every page, for search engines (generated)
+data/keyset.js             Key Set catalogue data (window.KEYSET, generated)
+data/exhibitions.js        exhibition data (window.EXHIBITIONS, generated)
+data/essays.js             essay text, figures and notes (window.ESSAYS, generated)
+data/pages.js              other essays and pages (window.PAGES) and people → photographs (window.PEOPLE), generated
+data/source/               the full exhibition data set (JSON) and its JSON Schema
+downloads/                 the original 2019 publication as a PDF (also the source of the catalogue data)
+sources/                   everything else the data is built from (see below)
+tools/                     the build scripts and the link checker
+tests/                     automated tests
+.github/workflows/         checks that run on GitHub (see below)
 .nojekyll                  tells GitHub Pages to serve files as-is
 ```
 
-The data is loaded with `<script>` tags rather than `fetch()`, so the site also works when you open `index.html` straight from your disk.
+The data is loaded with `<script>` tags rather than `fetch()`, so the interactive site also works when you open `index.html` straight from your disk.
+
+## Static pages
+
+Every photograph has its own page at `photographs/<Key Set number>/`, for example
+[photographs/264/](https://mcfnga.github.io/stieglitz/photographs/264/). These pages are plain HTML: they show the full
+catalogue entry without JavaScript, can be indexed by search engines, give link previews when shared, and carry
+structured data (schema.org `Photograph`). They share the interactive site's header, styles and footer and link into it
+for searching and filtering. The interactive site accepts the same filters in its address, for example
+`index.html?subject=Clouds`, `?medium=Autochrome`, `?person=Bly, George` or `?q=steerage`.
+
+## Rebuilding the data
+
+All generated files can be rebuilt from the sources in this repository:
+
+```
+pip install -r tools/requirements.txt
+python3 tools/build.py            # rebuild everything (about 10 seconds)
+python3 tools/build.py --check    # rebuild into a temporary folder and compare with the committed files
+```
+
+| Step | Reads | Writes |
+|---|---|---|
+| catalogue | `downloads/alfred-stieglitz-key-set-2019.pdf` | `.build/catalogue.json` (not committed) |
+| exhibitions | `sources/exhibition-pages/`, `data/source/stieglitz-lifetime-exhibitions.json` | the same data set, `data/exhibitions.js` |
+| keyset | catalogue, `sources/nga-opendata/`, exhibition links | `data/keyset.js` |
+| essays | `sources/edition/essays/`, `sources/local-figures.csv` | `data/essays.js` |
+| pages | `sources/edition/more*/`, `sources/local-figures.csv` | `data/pages.js` |
+| photos | the data files, `index.html` | `photographs/`, `sitemap.xml` |
+
+What is in `sources/`:
+
+- `edition/` and `exhibition-pages/`: the saved pages of the 2019 online edition and of the current nga.gov exhibition pages, gzipped. These were saved once (from the Internet Archive and nga.gov in November 2026) and are kept so the data can be rebuilt; they are not re-downloaded.
+- `nga-opendata/`: the rows of [NGA's open data](https://github.com/NationalGalleryOfArt/opendata) that the site uses (Key Set objects, their image records and keywords, and the NGA objects the essays link to). `SOURCE.md` records the commit they came from.
+- `local-figures.csv`: which essay figures use an image from `assets/figures/`, matched by the start of the caption.
+
+The exhibition data set (`data/source/stieglitz-lifetime-exhibitions.json`) is both an input and an output: its list of exhibitions and the matching of Key Set lines to exhibitions (including the rules for ambiguous cases) were compiled when the site was first built and are recorded in the file. The build re-reads every saved exhibition page and re-links the Key Set prints, and reproduces the file exactly.
+
+**To correct text or data,** change the source (or, for exhibition records, the data set), run `python3 tools/build.py`, check the result in a browser, and commit the source and generated files together. Editing a generated file directly works until the next rebuild, which will undo it; `build.py --check` and the CI check will flag the difference.
+
+**To refresh NGA's open data** (new keywords, image records or corrections), run `python3 tools/fetch_nga_opendata.py`, then `python3 tools/build.py`, and review the changes (`git diff --stat`) before committing. Subjects, people and images can all change.
+
+## Tests and checks
+
+```
+python3 -m pytest tests                    # all tests (browser tests need: python3 -m playwright install chromium)
+python3 -m pytest tests/test_data.py       # data and static-page checks only (no browser, under a second)
+python3 tools/check_links.py               # NGA images and nga.gov pages are still there (needs internet)
+```
+
+- `tests/test_data.py` checks the data for consistency: every photograph has an image ID; links between photographs, exhibitions, people and figures point at things that exist; every static page exists and every relative link on them resolves.
+- `tests/test_site.py` opens the site in Chromium (with NGA's images replaced by a placeholder) and checks the homepage, browsing and filtering, the "Show more" count, search, address filters, photograph pages, jumping to figures on phone and desktop widths, that every essay and page renders, and that the static pages work with JavaScript turned off.
+
+On GitHub, `.github/workflows/ci.yml` runs `build.py --check` and all tests on every push and pull request, and `.github/workflows/links.yml` runs `check_links.py` on the 1st of every month. A failed run shows in the repository's Actions tab.
 
 ## Run locally
 
@@ -66,6 +127,6 @@ Open `index.html` in a browser. Or serve the folder with `python3 -m http.server
 - **Essays:** transcribed from the essay pages of the online edition as captured by the Internet Archive in 2024. Figures of works in NGA’s collection are shown from its image service.
 - **Images:** every image that does not come from the NGA IIIF image service is stored in this repository, in `assets/figures/`: figures of works in other collections, book and journal illustrations, and NGA technical images, all taken from the image files of the 2019 online edition. Their credit and copyright lines are in each caption.
 - **Images:** served by the NGA IIIF image service and matched by accession number using [NGA open data](https://github.com/NationalGalleryOfArt/opendata). In that data set these images are **not** flagged as open access, so check NGA’s terms before any public or commercial use.
-- **Subjects:** the twelve subjects of the 2019 online edition’s “Browse by subject” page, assigned from the keywords (and, for Europe, the place executed) in NGA’s open data. Animals combines the keywords Horses, Goat, Dog, Birds, Cattle, Sheep and Horse races.
+- **Subjects:** the twelve subjects of the 2019 online edition’s “Browse by subject” page, assigned from the keywords (and, for Europe, the place executed) in NGA’s open data. Animals combines the keywords Horses, Goat, Dog, Birds, Cattle, Sheep and Horse races. Where a Key Set print is part of a multi-part NGA record (for example 1949.3.148.a), the parent record’s keywords are used.
 
 Text © National Gallery of Art, Washington.

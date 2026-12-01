@@ -1,0 +1,20 @@
+name: Monthly link check
+
+# Checks that NGA's image service still serves every image and that the nga.gov pages the site links to
+# still exist. Runs on the 1st of each month; a failure shows as a red run in the Actions tab and,
+# with default notification settings, emails the repository owner.
+on:
+  schedule:
+    - cron: '17 9 1 * *'
+  workflow_dispatch:
+
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Check images and nga.gov links
+        run: python tools/check_links.py

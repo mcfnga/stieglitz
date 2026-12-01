@@ -1,0 +1,7 @@
+# Build (tools/build.py)
+pymupdf==2.2
+beautifulsoup4==4.15.0
+pillow==12.3.0
+# Tests (tests/)
+pytest==9.1.1
+playwright==1.63.0
