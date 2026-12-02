@@ -35,7 +35,6 @@ assets/app.js              the photograph browser and search; also renders the s
 assets/page.js             small enhancements for the static pages (menus, filters, section highlight)
 assets/styles.css          styles for every page (light and dark mode)
 assets/figures/            all images not served by the NGA IIIF service (figures and technical images)
-assets/nga-logo-white.svg  NGA logo used in the ribbon on the static pages
 photographs/<n>/           a page for each photograph (generated)
 photographs/index.html     a list of all 1,642 photographs (generated)
 essays/, essays/<part>/    the essays index and the four parts of the essay (generated)

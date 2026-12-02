@@ -322,12 +322,10 @@ nav.main a,.dd summary{padding:8px 12px;border-radius:6px;color:var(--muted);cur
 .hero p+p{margin-top:-4px}
 .hero{align-items:start}
 
-/* NGA ribbon above the global navigation */
+/* Notice banner above the global navigation */
 .nga-ribbon{background:#000;color:#fff}
-.nga-ribbon .bar{padding-top:0;padding-bottom:0;min-height:32px}
-.nga-ribbon a{display:inline-flex;align-items:center;color:#fff;padding:9px 0;line-height:0}
-.nga-ribbon a:focus-visible{outline:2px solid #fff;outline-offset:3px}
-.nga-logo{height:14px;width:auto;display:block}
+.nga-ribbon .bar{padding-top:0;padding-bottom:0;min-height:32px;display:flex;align-items:center}
+.nga-ribbon p{margin:0;padding:7px 0;font-size:13px;line-height:1.4}
 
 /* Homepage */
 .hero2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(32px,5vw,72px);align-items:center;padding:clamp(24px,4vw,56px) 0 clamp(32px,4vw,56px)}

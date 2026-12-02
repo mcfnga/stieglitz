@@ -27,7 +27,7 @@ These checks now run on every push (`tests/test_accessibility.py`).
 | 4.1.2 Name, Role, Value (A) | Grid/List and the exhibition filters (All, With a checklist …) did not expose which was selected | `aria-pressed` on these toggle buttons |
 | 4.1.3 Status Messages (AA) | Result counts changed silently when searching or filtering | Counts are announced through a polite live region (photographs, exhibitions, essay search, People finder) |
 | 2.4.2 Page Titled (A) | Two exhibition pages had the same title (two 1893 lantern-slide exhibitions in New York) | Exhibitions that share a title add their distinguishing description |
-| Best practice (landmarks) | The NGA ribbon sat outside any landmark; the essays page had two unnamed search landmarks | The ribbon is a named navigation landmark; each search form has a name |
+| Best practice (landmarks) | The banner above the header sat outside any landmark; the essays page had two unnamed search landmarks | The banner is a named region; each search form has a name |
 | 2.4.1 / 2.4.11 | The skip link could appear off-screen when reached from further down a page | It is fixed to the top of the window when focused |
 
 After the fixes axe reports **no violations** on any page in any of the four modes.

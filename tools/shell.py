@@ -7,9 +7,8 @@ STATIC_DIRS = ['essays', 'pages', 'exhibitions', 'biography', 'about', 'photogra
 
 
 def ribbon(index_html, up):
-    """The ribbon from index.html, using the logo file rather than the inline SVG (same picture, much smaller pages)."""
-    r = re.search(r'<div class="nga-ribbon"[^>]*>.*?</div></div>', index_html, re.S).group(0)
-    return re.sub(r'<svg class="nga-logo".*?</svg>', f'<img class="nga-logo" src="{up}assets/nga-logo-white.svg" alt="National Gallery of Art" width="149" height="14">', r, flags=re.S)
+    """The notice banner from index.html."""
+    return re.search(r'<div class="nga-ribbon"[^>]*>.*?</div></div>', index_html, re.S).group(0)
 
 
 def fix_links(s, up):

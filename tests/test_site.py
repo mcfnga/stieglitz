@@ -7,7 +7,7 @@ def test_home(page, base_url):
     page.goto(base_url + '/#home'); page.wait_for_selector('.hero2 h1')
     assert page.locator('.subjects a').count() == 12
     assert page.locator('.hero2 .dl').get_attribute('href') == 'downloads/alfred-stieglitz-key-set-2019.pdf'
-    assert page.locator('.nga-ribbon a').get_attribute('href') == 'https://www.nga.gov/'
+    assert page.text_content('.nga-ribbon').startswith('Experimental edition — not an official National Gallery of Art publication')
 
 
 def test_browse_show_more_and_filter(page, base_url):
