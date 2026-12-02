@@ -6,6 +6,12 @@
   const root = document.documentElement;
   const norm = s => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’‘`]/g, "'").replace(/[–—]/g, '-').toLowerCase();
 
+  // Screen readers hear filter results through a live region (WCAG 4.1.3)
+  const status = document.createElement('div');
+  status.className = 'sr'; status.setAttribute('role', 'status'); status.setAttribute('aria-live', 'polite'); status.setAttribute('aria-atomic', 'true');
+  document.body.appendChild(status);
+  let tm; const announce = msg => { clearTimeout(tm); tm = setTimeout(() => { status.textContent = msg; }, 400); };
+
   // Keep anchor targets and sticky panels clear of the sticky header (its height varies with screen width)
   const hdr = document.querySelector('header.top');
   const setOffsets = () => {
@@ -57,6 +63,7 @@
         while (n && n.tagName !== 'H2') { if (n.classList.contains('person') && !n.classList.contains('hide')) any = true; n = n.nextElementSibling; }
         h.style.display = any || !q ? '' : 'none';
       });
+      if (q) { const n = document.querySelectorAll('.person:not(.hide)').length; announce(`${n} ${n === 1 ? 'person' : 'people'} found`); }
     });
   }
 
@@ -81,11 +88,12 @@
         h.hidden = !any;
       });
       if (count) count.textContent = `${shown.toLocaleString('en-US')} shown`;
+      announce(`${shown.toLocaleString('en-US')} exhibition${shown === 1 ? '' : 's'} shown`);
     };
     xq.addEventListener('input', apply);
     document.querySelectorAll('.exlist [data-kind]').forEach(b => b.addEventListener('click', () => {
       kind = b.dataset.kind;
-      document.querySelectorAll('.exlist [data-kind]').forEach(x => x.classList.toggle('on', x === b));
+      document.querySelectorAll('.exlist [data-kind]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
       apply();
     }));
   }

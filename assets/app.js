@@ -80,6 +80,12 @@
     }
   }
   window.__realLinks = realLinks;
+  // Screen readers hear result counts through a live region outside the re-rendered content (WCAG 4.1.3)
+  let announced = '';
+  const announce = msg => {
+    const el = document.getElementById('status'); if (!el || PRERENDER || msg === announced) return;
+    announced = msg; el.textContent = ''; setTimeout(() => { el.textContent = msg; }, 50);
+  };
   const norm = s => strip(s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’‘`]/g, "'").replace(/[–—]/g, '-').toLowerCase();
   const fmt = n => n.toLocaleString('en-US');
 
@@ -258,7 +264,7 @@
         <details class="mobilefilters"><summary>Filters</summary>${f}</details>
         <div class="rhead"><h1 class="count">${fmt(CURRENT.length)} <span>of ${fmt(ITEMS.length)} photographs</span></h1>
           <div class="tools"><label class="sr" for="sort">Sort</label><select id="sort">${sorts.map(([v, l]) => `<option value="${v}"${S.sort === v ? ' selected' : ''}>${l}</option>`).join('')}</select>
-          <div class="seg" role="group" aria-label="View"><button data-view="grid" class="${S.view === 'grid' ? 'on' : ''}">Grid</button><button data-view="list" class="${S.view === 'list' ? 'on' : ''}">List</button></div></div></div>
+          <div class="seg" role="group" aria-label="View"><button data-view="grid" class="${S.view === 'grid' ? 'on' : ''}" aria-pressed="${S.view === 'grid'}">Grid</button><button data-view="list" class="${S.view === 'list' ? 'on' : ''}" aria-pressed="${S.view === 'list'}">List</button></div></div></div>
         ${chipsHTML()}
         ${(() => { const n = S.q.trim() ? essayHits(S.q).length : 0; return n ? `<div class="alsoin">Also in the essays and texts: <a href="#essays" data-essayq="${esc(S.q)}">${n} passage${n > 1 ? 's' : ''} mention “${esc(S.q)}” →</a></div>` : ''; })()}
         <div id="results"></div>
@@ -266,6 +272,7 @@
         <button class="btn more" id="more" hidden></button>
       </section></div>`;
     renderResults();
+    announce(`${fmt(CURRENT.length)} photograph${CURRENT.length === 1 ? '' : 's'}`);
     document.title = 'Photographs · Alfred Stieglitz Key Set';
     if (keepScroll) requestAnimationFrame(() => window.scrollTo(0, S.scroll));
     save();
@@ -378,7 +385,7 @@
       <p class="note" style="font-size:15px;margin:0 0 14px"> ${authorLinks(EXD.collection.compiler)} · ${fmt(EXS.length)} exhibitions, ${EXS[0].year}–${EXS[EXS.length - 1].year} · <a href="#about">About this history</a></p>
       <div class="rhead">
         <label class="search" style="flex:0 1 420px"><span class="sr">Search exhibitions</span><input id="xq" type="search" placeholder="${PRERENDER ? 'Search exhibitions, cities, venues, dates…' : 'Search exhibitions, venues, works, reviews…'}" value="${esc(X.q)}"></label>
-        <div class="seg" role="group" aria-label="Show">${EX_KINDS.map(([k, l]) => `<button data-kind="${k}" class="${X.kind === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+        <div class="seg" role="group" aria-label="Show">${EX_KINDS.map(([k, l]) => `<button data-kind="${k}" class="${X.kind === k ? 'on' : ''}" aria-pressed="${X.kind === k}">${l}</button>`).join('')}</div>
         <span class="count"><span>${fmt(list.length)} shown</span></span>
       </div>
       ${list.length ? '' : '<div class="empty">No exhibitions match.</div>'}
@@ -391,6 +398,7 @@
     </div>`;
     const xq = document.getElementById('xq');
     let t; xq.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { X.q = xq.value; const pos = xq.selectionStart; renderExhibitions(); const n = document.getElementById('xq'); n.focus(); n.setSelectionRange(pos, pos); }, 200); });
+    if (X.q || X.kind !== 'all') announce(`${fmt(list.length)} exhibition${list.length === 1 ? '' : 's'} shown`);
     document.title = 'Lifetime exhibitions · Alfred Stieglitz Key Set';
     if (scrollYear) { const el = document.getElementById('y-' + scrollYear) || [...document.querySelectorAll('.exyear')].find(x => +x.id.slice(2) >= scrollYear); if (el) el.scrollIntoView(); }
   }
@@ -435,7 +443,8 @@
       ${e.reviews.length ? `<section class="sec"><h2>Select reviews</h2>${e.reviews.map(r => `<p>${r}</p>`).join('')}</section>` : ''}
       ${otherSym.map(s => `<p class="symnote"><sup>${s.symbol}</sup> ${s.text_html}</p>`).join('')}
     </article>`;
-    document.title = `${exLabel(e)}: ${exTitle(e)} · Alfred Stieglitz Lifetime Exhibitions`;
+    const twin = EXS.some(x => x !== e && exLabel(x) === exLabel(e) && exTitle(x) === exTitle(e));
+    document.title = `${exLabel(e)}: ${exTitle(e)}${twin && e.disambiguation ? ` (${strip(e.disambiguation)})` : ''} · Alfred Stieglitz Lifetime Exhibitions`;
   }
 
   /* ---------- essays ---------- */
@@ -614,7 +623,7 @@
       <h2 class="decade">More essays and resources</h2>
       <div class="sectcards">${['portfolios', 'practices', 'practices-chronology', 'people', 'notes-to-the-reader', 'authors'].map(id => PGBY.get(id)).filter(Boolean).map(pageCard).join('')}</div>
       <h2 class="decade">Search</h2>
-      ${PRERENDER ? `<form class="search" style="max-width:520px" action="index.html" method="get" role="search"><label class="sr" for="esq">Search the essays and texts</label><input id="esq" name="essayq" type="search" placeholder="Search all essays and texts…"></form>`
+      ${PRERENDER ? `<form class="search" style="max-width:520px" action="index.html" method="get" role="search" aria-label="Search the essays and texts"><label class="sr" for="esq">Search the essays and texts</label><input id="esq" name="essayq" type="search" placeholder="Search all essays and texts…"></form>`
         : `<label class="search" style="max-width:520px"><span class="sr">Search the essays and texts</span><input id="esq" type="search" placeholder="Search all essays and texts…" value="${esc(ESQ)}"></label>`}
       <div class="hits">${ESQ.trim() ? `<p class="note">${hits.length} passage${hits.length === 1 ? '' : 's'} found</p>` + hits.slice(0, 100).map(h => {
         const t = strip(h.h); const i = Math.max(0, norm(t).indexOf(T[0])); const a = Math.max(0, i - 90), z = Math.min(t.length, i + 160);
@@ -622,6 +631,7 @@
     </div>`;
     const inp = document.getElementById('esq');
     let tm; if (!PRERENDER) inp.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => { ESQ = inp.value; const pos = inp.selectionStart; renderEssays(); const n = document.getElementById('esq'); n.focus(); n.setSelectionRange(pos, pos); }, 200); });
+    if (ESQ.trim()) announce(`${hits.length} passage${hits.length === 1 ? '' : 's'} found`);
     document.title = 'Essays · Alfred Stieglitz Key Set';
   }
   function renderEssay(id, anchor) {
@@ -676,7 +686,7 @@
     const feat = FEATURED.map(k => BY.get(k)).filter(Boolean);
     const exYears = {}; for (const e of EXS) exYears[e.year] = (exYears[e.year] || 0) + 1;
     const y0 = EXS[0].year, y1 = 1946; const maxY = Math.max(...Object.values(exYears));
-    let bars = ''; for (let y = y0; y <= y1; y++) { const n = exYears[y] || 0; bars += n ? `<a href="#exhibitions-${y}" style="height:${Math.max(4, n / maxY * 100)}%" title="${y}: ${n} exhibition${n > 1 ? 's' : ''}" aria-label="${y}: ${n} exhibitions"></a>` : `<a aria-hidden="true" tabindex="-1" style="height:2px;pointer-events:none"></a>`; }
+    let bars = ''; for (let y = y0; y <= y1; y++) { const n = exYears[y] || 0; bars += `<span style="height:${n ? Math.max(4, n / maxY * 100) : 0}%" title="${y}: ${n} exhibition${n === 1 ? '' : 's'}"></span>`; }
     // Chosen card images for subject tiles (Key Set numbers); other subjects use a photograph a third of the way through the list
     const SUBJECT_IMAGES = {
       Animals: 359, Architecture: 155, Europe: 115, "Georgia O'Keeffe": 458, 'Lake George': 864, Landscape: 866,
@@ -721,8 +731,8 @@
     </section>` : ''}
     <section class="sect2">
       <div class="sh"><h2>Exhibitions, year by year</h2><a href="#exhibitions">All exhibitions →</a></div>
-      <p class="lead">Number of exhibitions that included Stieglitz’s photographs each year, from his first known show in 1888 to his death in 1946. Select a bar to jump to that year.</p>
-      <div class="timeline">${bars}</div>
+      <p class="lead">Number of exhibitions that included Stieglitz’s photographs each year, from his first known show in 1888 to his death in 1946. Select the chart to see the exhibitions year by year.</p>
+      <a class="timeline" href="#exhibitions" aria-label="Chart of exhibitions per year, ${y0} to ${EXS[EXS.length - 1].year}: open the list of exhibitions by year">${bars}</a>
       <div class="tl-axis"><span>${y0}</span><span>1900</span><span>1910</span><span>1920</span><span>1930</span><span>1946</span></div>
     </section>
     <section class="sect2">

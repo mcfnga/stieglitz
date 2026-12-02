@@ -8,7 +8,7 @@ STATIC_DIRS = ['essays', 'pages', 'exhibitions', 'biography', 'about', 'photogra
 
 def ribbon(index_html, up):
     """The ribbon from index.html, using the logo file rather than the inline SVG (same picture, much smaller pages)."""
-    r = re.search(r'<div class="nga-ribbon">.*?</div></div>', index_html, re.S).group(0)
+    r = re.search(r'<div class="nga-ribbon"[^>]*>.*?</div></div>', index_html, re.S).group(0)
     return re.sub(r'<svg class="nga-logo".*?</svg>', f'<img class="nga-logo" src="{up}assets/nga-logo-white.svg" alt="National Gallery of Art" width="149" height="14">', r, flags=re.S)
 
 
@@ -21,7 +21,7 @@ def fix_links(s, up):
 def search_form(header, up):
     """The header search box becomes a plain form: the interactive site reads ?q= and opens the results."""
     header = re.sub(r'<label class="search" id="searchbox">(.*?)<input id="q" type="search"(.*?)</label>',
-                    lambda m: f'<form class="search" id="searchbox" action="{up}index.html" method="get" role="search">'
+                    lambda m: f'<form class="search" id="searchbox" action="{up}index.html" method="get" role="search" aria-label="Search the Key Set">'
                               f'<label class="sr" for="q">Search the Key Set</label>'
                               + m.group(1).replace('<span class="sr">Search the Key Set</span>', '')
                               + f'<input id="q" name="q" type="search"{re.sub(r" value=\"[^\"]*\"", "", m.group(2))}</form>', header, flags=re.S)
