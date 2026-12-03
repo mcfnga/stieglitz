@@ -63,7 +63,7 @@ Only the photograph browser and search run as an app (`index.html#browse`). Ever
 the essays, the other pages, the exhibitions, the biography, the About page and a page per photograph. These pages:
 
 - can be read with JavaScript turned off, and load quickly (they do not download the 3 MB catalogue data);
-- have their own addresses, so search engines can index them and shared links show a proper preview (`<title>`, description, canonical URL, Open Graph image); `sitemap.xml` lists them all;
+- have their own addresses, so search engines can index them and shared links show a proper preview (`<title>`, description, canonical URL, Open Graph image); `sitemap.xml` lists them all once the site is opened to search engines (see below);
 - load `assets/page.js` (about 6 KB) for the extras that need a script: menu behaviour, the "On this page" highlight, the People name finder, and the exhibition search and filters. Without it those two filters are hidden and everything else works.
 
 The essay, page, exhibition, biography and About pages are rendered by the app's own code in a headless browser at build time (`tools/prerender.py`), so they always match the app's layout. The photograph pages are written by `tools/photo_pages.py` and also carry schema.org data. The homepage is written into `index.html` the same way, for readers and search engines without JavaScript; with JavaScript the app takes over.
@@ -120,13 +120,20 @@ python3 tools/check_links.py               # NGA images and nga.gov pages are st
 
 On GitHub, `.github/workflows/ci.yml` runs `build.py --check` and all tests on every push and pull request, and `.github/workflows/links.yml` runs `check_links.py` on the 1st of every month (all images, every exhibition page, and a sample of 40 photograph pages on nga.gov). In practice nga.gov refuses requests from GitHub's servers (HTTP 403), so on GitHub only the image check is meaningful; run it from your own computer to check the nga.gov links. A failed run shows in the repository's Actions tab.
 
+## Search engines
+
+While the edition is experimental, every page carries `<meta name="robots" content="noindex, nofollow">`, no
+`sitemap.xml` is published, and `vercel.json` also sends an `X-Robots-Tag: noindex` header (which covers the PDF).
+To open the site to search engines once it is approved: set `INDEXABLE = True` in `tools/shell.py`, remove the robots
+tag from `index.html` and the header from `vercel.json`, then run `python3 tools/build.py`.
+
 ## Deploy elsewhere
 
 The site is plain static files and needs no build on the server; deploy the repository root as-is.
 `vercel.json` tells Vercel exactly that (framework preset "Other", no install or build command, serve the root folder),
 because Vercel otherwise sees the Python build tools and tries to run the site as a Python app.
 `.vercelignore` leaves the build tools, sources and tests out of the upload.
-Canonical links and `sitemap.xml` use `https://mcfnga.github.io/stieglitz/`; to make another address the main one,
+Canonical links (and `sitemap.xml`, when published) use `https://mcfnga.github.io/stieglitz/`; to make another address the main one,
 rebuild with `KEYSET_SITE_URL=https://your.domain/ python3 tools/build.py`.
 
 ## Run locally

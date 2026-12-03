@@ -2,6 +2,11 @@
 import html, os, re
 
 SITE_URL = os.environ.get('KEYSET_SITE_URL', 'https://mcfnga.github.io/stieglitz/')
+# Search engines: False while the edition is experimental. Every page then carries <meta name="robots"
+# content="noindex, nofollow"> and no sitemap.xml is written. Set True (and remove the same tag from
+# index.html) only once the edition is approved for public discovery.
+INDEXABLE = False
+ROBOTS = '' if INDEXABLE else '<meta name="robots" content="noindex, nofollow">\n'
 esc = lambda s: html.escape(str(s if s is not None else ''), quote=True)
 STATIC_DIRS = ['essays', 'pages', 'exhibitions', 'biography', 'about', 'photographs']
 
@@ -45,7 +50,7 @@ def page(title, desc, path, body, ribbon_html, header, footer, up, image=None, e
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{esc(title)}</title>
+{ROBOTS}<title>{esc(title)}</title>
 <meta name="description" content="{esc(desc)}">
 <link rel="canonical" href="{esc(canonical)}">
 {chr(10).join(og)}
@@ -66,6 +71,10 @@ def page(title, desc, path, body, ribbon_html, header, footer, up, image=None, e
 
 
 def write_sitemap(out_root):
+    path = os.path.join(out_root, 'sitemap.xml')
+    if not INDEXABLE:
+        if os.path.exists(path): os.remove(path)
+        return 0
     urls = [SITE_URL]
     for d in STATIC_DIRS:
         base = os.path.join(out_root, d)

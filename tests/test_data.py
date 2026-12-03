@@ -87,8 +87,15 @@ def test_static_photograph_pages(D):
         assert os.path.exists(p), p
     pages = sum(1 for d in ('essays', 'pages', 'exhibitions', 'biography', 'about') for _, _, f in os.walk(os.path.join(ROOT, d)) if 'index.html' in f)
     assert pages == 1 + len(D['ES']) + len(D['PG']) + 1 + len(D['E']['exhibitions']) + 2
-    sitemap = open(os.path.join(ROOT, 'sitemap.xml')).read()
-    assert sitemap.count('<loc>') == 1 + len(items) + 1 + pages
+    sys.path.insert(0, os.path.join(ROOT, 'tools'))
+    from shell import INDEXABLE
+    if INDEXABLE:
+        sitemap = open(os.path.join(ROOT, 'sitemap.xml')).read()
+        assert sitemap.count('<loc>') == 1 + len(items) + 1 + pages
+    else:                                   # experimental: every page asks search engines to stay away
+        assert not os.path.exists(os.path.join(ROOT, 'sitemap.xml'))
+        for p in ['index.html', 'photographs/264/index.html', 'essays/intro/index.html', 'exhibitions/index.html']:
+            assert 'name="robots" content="noindex, nofollow"' in open(os.path.join(ROOT, p), encoding='utf-8').read(), p
 
 
 def test_static_page_links_resolve():

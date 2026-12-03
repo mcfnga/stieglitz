@@ -104,7 +104,7 @@ def build(out_root):
         browser.close()
     srv.shutdown()
     n = write_sitemap(out_root)
-    print(f'  {written} static pages, homepage in index.html, sitemap.xml ({n} URLs)')
+    print(f'  {written} static pages, homepage in index.html, ' + (f'sitemap.xml ({n} URLs)' if n else 'no sitemap (not indexable)'))
 
 
 if __name__ == '__main__':

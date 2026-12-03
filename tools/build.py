@@ -144,7 +144,9 @@ def check():
                 p, c = stack.pop()
                 diffs += [f'{p}/{x}' for x in c.left_only + c.right_only + c.diff_files]
                 stack += [(f'{p}/{k}', v) for k, v in c.subdirs.items()]
-        elif not os.path.exists(a) or not filecmp.cmp(a, b, shallow=False):
+        elif not os.path.exists(a) and not os.path.exists(b):
+            continue                     # e.g. sitemap.xml while the site is not indexable
+        elif not os.path.exists(a) or not os.path.exists(b) or not filecmp.cmp(a, b, shallow=False):
             diffs.append(g)
     shutil.rmtree(tmp)
     if diffs:
