@@ -120,6 +120,15 @@ python3 tools/check_links.py               # NGA images and nga.gov pages are st
 
 On GitHub, `.github/workflows/ci.yml` runs `build.py --check` and all tests on every push and pull request, and `.github/workflows/links.yml` runs `check_links.py` on the 1st of every month (all images, every exhibition page, and a sample of 40 photograph pages on nga.gov). In practice nga.gov refuses requests from GitHub's servers (HTTP 403), so on GitHub only the image check is meaningful; run it from your own computer to check the nga.gov links. A failed run shows in the repository's Actions tab.
 
+## Deploy elsewhere
+
+The site is plain static files and needs no build on the server; deploy the repository root as-is.
+`vercel.json` tells Vercel exactly that (framework preset "Other", no install or build command, serve the root folder),
+because Vercel otherwise sees the Python build tools and tries to run the site as a Python app.
+`.vercelignore` leaves the build tools, sources and tests out of the upload.
+Canonical links and `sitemap.xml` use `https://mcfnga.github.io/stieglitz/`; to make another address the main one,
+rebuild with `KEYSET_SITE_URL=https://your.domain/ python3 tools/build.py`.
+
 ## Run locally
 
 Serve the folder with `python3 -m http.server`, then visit http://localhost:8000. (Opening `index.html` straight from your disk works for the photograph browser, but links to folders such as `essays/` then show a file listing instead of the page.)

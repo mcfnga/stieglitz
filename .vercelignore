@@ -1,0 +1,7 @@
+# Build tools, sources and tests are not part of the website
+tools/
+tests/
+sources/
+.github/
+.build/
+*.py
